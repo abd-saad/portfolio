@@ -180,6 +180,7 @@ function blogPage(post) {
     '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [post, { slug: null }] : []) },
     '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content },
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
+    '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
   });
 }
@@ -196,7 +197,10 @@ test('blog article metadata has a canonical URL, article card and its own image'
   const metadata = await page.generateMetadata({ params });
   assert.equal(metadata.title, post.title);
   assert.equal(metadata.description, 'An excerpt');
-  assert.deepEqual(metadata.alternates, { canonical: '/blog/hello' });
+  assert.deepEqual(metadata.alternates, {
+    canonical: '/blog/hello',
+    types: { 'application/rss+xml': '/blog/feed.xml' },
+  });
   assert.equal(metadata.openGraph.type, 'article');
   assert.equal(metadata.openGraph.siteName, 'Abdullah Saad');
   assert.equal(metadata.openGraph.publishedTime, '2026-01-02T00:00:00Z');

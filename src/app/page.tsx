@@ -12,9 +12,10 @@ import {
 import { getHomepage } from '@/services/homepage';
 import { THomepage } from '@/types/homepage';
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/site';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/' },
+  alternates: pageAlternates('/'),
 };
 
 export default async function Home() {
