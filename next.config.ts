@@ -61,6 +61,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Pages are prerendered as a static shell, and anything that must be read at
+  // request time streams into it.
+  cacheComponents: true,
+  // Off on purpose. With it on, the first visit to a blog or solution address
+  // that was not built ahead of time is answered with a loading shell, so the
+  // response is already "200 OK" before the page can find out that nothing
+  // exists there: unknown addresses stop returning 404. With it off, that
+  // first visit waits for the page, gets the right status, and is cached.
+  partialPrefetching: false,
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

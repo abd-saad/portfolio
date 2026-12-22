@@ -4,6 +4,7 @@ import { getSolutionBySlug, getSolutions } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { pageMetadata } from '@/lib/site';
+import { slugParams } from '@/lib/staticParams';
 import { SolutionSectionContent } from '@/components/solutions/SolutionSectionContent';
 
 interface SolutionPageProps {
@@ -14,7 +15,7 @@ interface SolutionPageProps {
 // rendered on its first visit and then served from cache like the rest.
 export async function generateStaticParams() {
   const solutions = await getSolutions();
-  return solutions.flatMap((solution) => (solution.slug ? [{ slug: solution.slug }] : []));
+  return slugParams(solutions.map((solution) => solution.slug));
 }
 
 export async function generateMetadata({ params }: SolutionPageProps): Promise<Metadata> {
