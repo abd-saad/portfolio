@@ -46,6 +46,9 @@ export const getSolutions = unstable_cache(
   { revalidate: 3600, tags: ['solutions'] }
 );
 
+// Marks a failed database query, as opposed to a failure of the cache itself.
+class ContentQueryError extends Error {}
+
 // Throws on a database error so that a failure is never stored in the cache.
 // "No such solution" is a normal result and returns null.
 async function querySolutionBySlug(slug: string): Promise<SolutionDetail | null> {
@@ -57,7 +60,7 @@ async function querySolutionBySlug(slug: string): Promise<SolutionDetail | null>
     .eq('slug', slug)
     .maybeSingle();
 
-  if (solutionError) throw new Error('Unable to load solution');
+  if (solutionError) throw new ContentQueryError('Unable to load solution');
   if (!solution?.id) return null;
 
   const [{ data: sections, error: sectionsError }, { data: links, error: linksError }] =
@@ -73,7 +76,7 @@ async function querySolutionBySlug(slug: string): Promise<SolutionDetail | null>
         .eq('solution_id', solution.id),
     ]);
 
-  if (sectionsError || linksError) throw new Error('Unable to load solution details');
+  if (sectionsError || linksError) throw new ContentQueryError('Unable to load solution details');
 
   const technologies =
     links
@@ -101,9 +104,19 @@ const getCachedSolutionBySlug = unstable_cache(querySolutionBySlug, ['solution']
 export const getSolutionBySlug = cache(async (slug: string): Promise<SolutionDetail | null> => {
   try {
     return await getCachedSolutionBySlug(slug);
-  } catch {
-    const error = new Error('Unable to load solution');
-    captureException(error);
-    throw error;
+  } catch (error) {
+    // Anything other than a database error means the cache layer itself failed
+    // (for example an entry too large to store). Report it and read directly.
+    if (!(error instanceof ContentQueryError)) {
+      captureException(error);
+      try {
+        return await querySolutionBySlug(slug);
+      } catch {
+        // Fall through to the reported failure below.
+      }
+    }
+    const failure = new Error('Unable to load solution');
+    captureException(failure);
+    throw failure;
   }
 });

@@ -19,11 +19,11 @@ function client(results) {
   };
 }
 
-function service(file, results, captures = []) {
+function service(file, results, captures = [], wrap = fn => fn) {
   const cached = [];
   const api = load(file, {
     react: { cache: fn => fn },
-    'next/cache': { unstable_cache: (fn, keys, options) => { cached.push({ keys, options }); return fn; } },
+    'next/cache': { unstable_cache: (fn, keys, options) => { cached.push({ keys, options }); return wrap(fn); } },
     '@sentry/nextjs': { captureException: error => captures.push(error) },
     '@/lib/supabase/public': { createPublicClient: () => client(results) },
   });
@@ -94,4 +94,76 @@ test('a missing solution is null, while a database failure is reported and throw
     });
     assert.equal(captures.length, 1);
   }
+});
+
+test('when the cache layer itself fails, the lookup is reported and read directly', async () => {
+  const brokenCache = () => async () => { throw new Error('cache entry too large'); };
+  const blogCaptures = [];
+  const blog = service('src/services/blog.ts', {
+    published_blog_posts: ok({ id: 'p1', title: 'Hello' }),
+    blog_post_categories: ok([]),
+  }, blogCaptures, brokenCache);
+  assert.equal((await blog.api.getBlogPostBySlug('hello')).title, 'Hello');
+  assert.equal(blogCaptures.length, 1);
+  assert.match(blogCaptures[0].message, /cache entry too large/);
+
+  const solutionCaptures = [];
+  const solutions = service('src/services/solutions.ts', {
+    published_solutions: ok({ id: 's1', title: 'Platform' }),
+    solution_sections: ok([]),
+    solution_technologies: ok([]),
+  }, solutionCaptures, brokenCache);
+  assert.equal((await solutions.api.getSolutionBySlug('platform')).title, 'Platform');
+  assert.equal(solutionCaptures.length, 1);
+});
+
+function blogPage(post) {
+  return load('src/app/blog/[slug]/page.tsx', {
+    'next/navigation': { notFound: () => { throw new Error('NOT_FOUND'); } },
+    '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [post, { slug: null }] : []) },
+    '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content },
+    '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
+    '@/lib/site': load('src/lib/site.ts'),
+  });
+}
+const params = Promise.resolve({ slug: 'hello' });
+const post = {
+  id: 'p1', slug: 'hello', title: 'Closing </script><b>tags</b>', excerpt: 'An excerpt', content: 'Body',
+  meta_title: null, meta_description: null, cover_image_url: 'https://cdn.example.com/cover.png',
+  published_at: '2026-01-02T00:00:00Z', updated_at: '2026-02-03T00:00:00Z', categories: [],
+};
+
+test('blog article metadata has a canonical URL, article card and its own image', async () => {
+  const page = blogPage(post);
+  assert.deepEqual(await page.generateStaticParams(), [{ slug: 'hello' }]);
+  const metadata = await page.generateMetadata({ params });
+  assert.equal(metadata.title, post.title);
+  assert.equal(metadata.description, 'An excerpt');
+  assert.deepEqual(metadata.alternates, { canonical: '/blog/hello' });
+  assert.equal(metadata.openGraph.type, 'article');
+  assert.equal(metadata.openGraph.siteName, 'Abdullah Saad');
+  assert.equal(metadata.openGraph.publishedTime, '2026-01-02T00:00:00Z');
+  assert.equal(metadata.openGraph.images[0].url, 'https://cdn.example.com/cover.png');
+  assert.deepEqual(metadata.twitter.images, ['https://cdn.example.com/cover.png']);
+
+  const custom = await blogPage({ ...post, meta_title: 'Custom title', cover_image_url: null }).generateMetadata({ params });
+  assert.deepEqual(custom.title, { absolute: 'Custom title' });
+  assert.equal(custom.openGraph.images[0].url, '/og-image');
+
+  const missing = await blogPage(null).generateMetadata({ params });
+  assert.deepEqual(missing.robots, { index: false });
+});
+
+test('blog article structured data stays valid JSON even with markup in the title', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const html = renderToStaticMarkup(await blogPage(post).default({ params }));
+  const scripts = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(scripts, 'structured data script is present');
+  const data = JSON.parse(scripts[1]);
+  assert.equal(data['@type'], 'BlogPosting');
+  assert.equal(data.headline, post.title);
+  assert.equal(data.url, 'https://abd-saad.vercel.app/blog/hello');
+  // Exactly one script element: the title did not open or close another.
+  assert.equal(html.match(/<script/g).length, 1);
+  await assert.rejects(blogPage(null).default({ params }), /NOT_FOUND/);
 });
