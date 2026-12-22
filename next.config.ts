@@ -4,8 +4,8 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== 'production';
 
 // Content Security Policy, sent in report-only mode: the browser logs anything
-// that breaks it to the console but blocks nothing. Once the pages load without
-// reports, change CSP_HEADER below to "Content-Security-Policy" to enforce it.
+// that breaks it to the console and to Sentry but blocks nothing. Once no
+// reports arrive, change CSP_HEADER below to "Content-Security-Policy" to enforce it.
 //
 // It has no nonces on purpose. A nonce is different on every request, which
 // would stop pages from being served from cache. That is why inline scripts
@@ -16,6 +16,24 @@ const isDev = process.env.NODE_ENV !== 'production';
 // are allowed on every page, not only on solution pages: moving between pages
 // inside the site keeps the policy of the page that was loaded first, so a
 // per-page exception would not apply to a visitor who arrived somewhere else.
+// Where browsers send a report when a page breaks the policy: the Sentry
+// project's security endpoint, built from the DSN. The key in it is the public
+// one that the browser bundle already contains. Without a DSN (for example in
+// CI) no reporting address is added.
+function cspReportUrl(dsn: string | undefined): string | null {
+  if (!dsn) return null;
+  try {
+    const { protocol, host, pathname, username } = new URL(dsn);
+    const projectId = pathname.replace(/^\/+|\/+$/g, '');
+    if (!username || !projectId) return null;
+    return `${protocol}//${host}/api/${projectId}/security/?sentry_key=${username}`;
+  } catch {
+    return null;
+  }
+}
+
+const reportUrl = cspReportUrl(process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN);
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // In development, Vercel Analytics loads a debug script from its own host.
@@ -31,6 +49,9 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  // "report-uri" is the older form and "report-to" the newer one; browsers
+  // that know the newer one use it and ignore the other.
+  ...(reportUrl ? [`report-uri ${reportUrl}`, 'report-to csp-endpoint'] : []),
 ].join('; ');
 
 const CSP_HEADER = 'Content-Security-Policy-Report-Only';
@@ -45,6 +66,8 @@ const securityHeaders = [
   // The site uses none of these device features.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: CSP_HEADER, value: contentSecurityPolicy },
+  // Names the address that "report-to" above refers to.
+  ...(reportUrl ? [{ key: 'Reporting-Endpoints', value: `csp-endpoint="${reportUrl}"` }] : []),
 ];
 
 const nextConfig: NextConfig = {

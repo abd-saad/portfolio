@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -12,21 +12,44 @@ interface HeaderProps {
 
 type Theme = 'dark' | 'light';
 
+const readTheme = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
 export const Header: React.FC<HeaderProps> = ({ sections }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof document === 'undefined') return 'dark';
-    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  });
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the mobile menu and returns focus to the button that opened it.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setIsMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isMenuOpen]);
+  // The theme lives on the <html> element, where the script in the layout puts
+  // it before the page is drawn. Reading it this way lets the server render the
+  // dark button and the browser correct it afterwards without a mismatch.
+  const theme = useSyncExternalStore<Theme>(subscribeToTheme, readTheme, () => 'dark');
 
   const toggleTheme = () => {
-    setTheme((currentTheme) => {
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = nextTheme;
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nextTheme;
+    try {
       window.localStorage.setItem('theme', nextTheme);
-      return nextTheme;
-    });
+    } catch {
+      // Storage can be blocked; the theme still changes for this visit.
+    }
   };
 
   return (
@@ -63,8 +86,10 @@ export const Header: React.FC<HeaderProps> = ({ sections }) => {
           <button
             className="grid h-[38px] w-[38px] place-items-center rounded-[11px] border border-[var(--line)] bg-transparent text-[var(--muted)] transition hover:border-[var(--line-strong)] hover:bg-[var(--surface-3)] hover:text-[var(--text)] md:hidden"
             onClick={() => setIsMenuOpen((value) => !value)}
-            aria-label="Toggle navigation"
+            ref={menuButton}
+            aria-label={isMenuOpen ? 'Close navigation' : 'Open navigation'}
             aria-expanded={isMenuOpen}
+            aria-controls={isMenuOpen ? menuId : undefined}
           >
             {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -72,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({ sections }) => {
 
         {isMenuOpen && (
           <div className="absolute left-0 right-0 top-[58px] md:hidden">
-            <Navigation sections={sections} isMobile onItemClick={() => setIsMenuOpen(false)} />
+            <Navigation id={menuId} sections={sections} isMobile onItemClick={() => setIsMenuOpen(false)} />
           </div>
         )}
       </div>

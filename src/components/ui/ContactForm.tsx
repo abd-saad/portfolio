@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Send, CheckCircle2, AlertTriangle, ArrowUpRight } from 'lucide-react';
 
 interface ContactFormData {
@@ -23,6 +23,13 @@ export const ContactForm: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const confirmation = useRef<HTMLDivElement>(null);
+
+  // The form is replaced by the confirmation, which would leave keyboard focus
+  // nowhere. Moving it there also makes screen readers read the confirmation.
+  useEffect(() => {
+    if (isSubmitted) confirmation.current?.focus();
+  }, [isSubmitted]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({
@@ -46,9 +53,6 @@ export const ContactForm: React.FC = () => {
       if (res.ok) {
         setIsSubmitted(true);
         setFormData({ name: '', email: '', company: '', message: '', website: '' });
-        setTimeout(() => {
-          setIsSubmitted(false);
-        }, 3500);
       } else {
         // Show the server's reason when it gives one (for example the rate limit).
         const data: unknown = await res.json().catch(() => null);
@@ -70,15 +74,22 @@ export const ContactForm: React.FC = () => {
 
   if (isSubmitted) {
     return (
-      <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
+      <div ref={confirmation} tabIndex={-1} role="status" className="flex min-h-[420px] flex-col items-center justify-center text-center outline-none">
         <div className="grid h-16 w-16 place-items-center rounded-2xl border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_12%,var(--surface))] text-[var(--accent)] shadow-[0_12px_32px_color-mix(in_srgb,var(--accent)_14%,transparent)]">
-          <CheckCircle2 className="h-8 w-8" />
+          <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
         </div>
         <p className="mt-6 text-[11px] font-bold uppercase tracking-[.12em] text-[var(--accent)]">Message sent</p>
         <h3 className="mt-2 text-2xl font-semibold tracking-[-.035em] text-[var(--text)]">Thanks for reaching out.</h3>
         <p className="mt-3 max-w-sm text-sm leading-6 text-[var(--muted)]">
           Your message is on its way. I&apos;ll get back to you as soon as possible, typically within 24 hours.
         </p>
+        <button
+          type="button"
+          onClick={() => setIsSubmitted(false)}
+          className="mt-6 rounded-[12px] border border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[13px] font-bold text-[var(--text)] transition hover:border-[var(--line-strong)] hover:bg-[var(--surface-3)]"
+        >
+          Send another message
+        </button>
       </div>
     );
   }
@@ -96,7 +107,7 @@ export const ContactForm: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="flex items-start gap-3 rounded-[13px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400" role="alert">
+        <div className="flex items-start gap-3 rounded-[13px] border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-3 text-sm text-[var(--danger)]" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
