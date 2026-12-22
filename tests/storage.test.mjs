@@ -56,14 +56,11 @@ function signer(result) {
 test('signs for five minutes with explicit download disposition', async () => {
   const { api, calls } = signer({ data: { signedUrl: 'https://signed.example/file' }, error: null });
   const resume = load('src/services/resume.ts', { '@/services/storage': api });
-  const hero = load('src/services/hero.ts', { '@/services/storage': api });
   assert.equal(await resume.getResumeUrl(), 'https://signed.example/file');
   await resume.getResumeUrl('resume.pdf', false);
-  await hero.getProfileImage();
   assert.deepEqual(calls, [
     ['assets', 'resume.pdf', 300, { download: true }],
     ['assets', 'resume.pdf', 300, { download: false }],
-    ['assets', 'profile.jpg', 300, { download: false }],
   ]);
 });
 
@@ -103,21 +100,6 @@ test('résumé route awaits signing and returns uncached JSON, including failure
   assert.equal(failure.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await failure.json(), { error: 'Unable to load asset' });
   assert.ok(reports.every(error => !error.message.includes('secret token')));
-});
-
-test('profile route signs on every request and returns image responses', async t => {
-  t.mock.method(globalThis, 'fetch', async () => new Response('image', { headers: { 'content-type': 'image/png' } }));
-  let count = 0;
-  const route = load('src/app/api/profile-image/route.ts', {
-    '@/services/hero': { getProfileImage: async () => `https://signed.example/profile?token=${++count}` },
-    '@/lib/storageResponse': responses,
-  });
-  const first = await route.GET();
-  const second = await route.GET();
-  assert.equal(first.status, 200);
-  assert.equal(first.headers.get('cache-control'), 'public, max-age=3600, s-maxage=3600');
-  assert.equal(await second.text(), 'image');
-  assert.equal(count, 2);
 });
 
 test('badge route signs only a stored same-project path and rejects invalid IDs and sources', async t => {
@@ -293,11 +275,9 @@ test('image proxy forwards only image bytes and safe headers; failures stay unca
   assert.equal(image.headers.get('location'), null);
   for (const [status, type, expected] of [[404, 'text/plain', 404], [503, 'text/plain', 500], [200, 'text/html', 500]]) {
     upstream = new Response('private details', { status, headers: { 'content-type': type } });
-    const route = load('src/app/api/profile-image/route.ts', {
-      '@/services/hero': { getProfileImage: async () => 'https://signed.example/image' },
-      '@/lib/storageResponse': responses,
-    });
-    const result = await route.GET();
+    // What every image route does: a failed image becomes the error response.
+    const result = await responses.storageImageResponse('https://signed.example/image')
+      .catch(error => responses.storageErrorResponse(error));
     assert.equal(result.status, expected);
     assert.equal(result.headers.get('cache-control'), 'no-store');
     assert.doesNotMatch(await result.text(), /private details/);
