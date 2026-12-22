@@ -7,7 +7,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Header } from '@/components/shared'
 import { Footer } from '@/components/shared/Footer'
-import { getHomepage } from '@/services/homepage'
+import { getVisibleHomepage } from '@/services/homepage'
 import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -63,7 +63,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const homepageSections = await getHomepage();
+  const homepageSections = await getVisibleHomepage();
   const navSections = homepageSections
     .filter(s => typeof s.section_type === 'string' && s.section_type !== 'hero')
     .map(s => ({

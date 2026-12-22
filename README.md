@@ -2,11 +2,11 @@
 
 Personal portfolio of Abdullah Saad, live at <https://abd-saad.vercel.app>.
 
-Built with Next.js (App Router), React, Tailwind CSS and TypeScript. Content lives in Supabase and is edited there, not in this repository. Resend delivers contact-form messages, Sentry collects errors, and Vercel hosts the site.
+Built with Next.js (App Router), React, Tailwind CSS and TypeScript. Content lives in Supabase and is edited there, not in this repository. Resend delivers contact-form messages, Sentry collects errors from the Vercel deployments (not from a local machine), and Vercel hosts the site.
 
 ## What is in the site
 
-- **Homepage** made of sections (hero, skills, experience, projects, solutions, certifications, blog, contact). Each section can be switched on or off in the `home_sections` table; a section that is off shows a "coming soon" block.
+- **Homepage** made of sections (hero, skills, experience, projects, solutions, certifications, blog, contact). Each section can be switched on or off in the `home_sections` table; a section that is off shows a "coming soon" block, and so does the blog while it has no articles.
 - **Blog** at `/blog` and `/blog/[slug]`, written in Markdown.
 - **Solutions** (case studies) at `/solutions` and `/solutions/[slug]`, built from Markdown, image, Excalidraw and Draw.io blocks.
 - **Contact form** that emails the site owner.

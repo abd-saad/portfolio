@@ -77,6 +77,8 @@ const nextConfig: NextConfig = {
   // publish, so fall back to the server's value when no public one is set.
   env: {
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || '',
+    // Tells the browser whether it runs on Vercel (src/lib/sentryEnabled.ts).
+    NEXT_PUBLIC_DEPLOYMENT_ENV: process.env.VERCEL_ENV || '',
   },
   images: {
     formats: ['image/webp'],

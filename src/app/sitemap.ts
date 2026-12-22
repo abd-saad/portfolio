@@ -19,7 +19,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: SITE_URL, changeFrequency: 'monthly', priority: 1 },
-    { url: `${SITE_URL}/blog`, changeFrequency: 'weekly', priority: 0.7 },
+    // Left out while there is no article: the page has nothing to show yet.
+    ...(posts.length > 0
+      ? [{ url: `${SITE_URL}/blog`, changeFrequency: 'weekly' as const, priority: 0.7 }]
+      : []),
     ...(solutionsEnabled
       ? [{ url: `${SITE_URL}/solutions`, changeFrequency: 'monthly' as const, priority: 0.7 }]
       : []),
