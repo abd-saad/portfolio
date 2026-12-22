@@ -1,11 +1,14 @@
 import { getProjects } from "@/services";
 import { THomepage } from "@/types";
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface ProjectSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const ProjectSection = async ({ content }: ProjectSectionProps) => {
+export const ProjectSection = async ({ content, index }: ProjectSectionProps) => {
   const projects = await getProjects();
   if (projects.length === 0) return null;
 
@@ -14,7 +17,7 @@ export const ProjectSection = async ({ content }: ProjectSectionProps) => {
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">03 / Projects</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Projects')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>

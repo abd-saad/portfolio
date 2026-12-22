@@ -1,12 +1,15 @@
 import React from 'react';
 import { getSkillCategoriesWithSkills } from '@/services';
 import { THomepage } from '@/types';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface SkillsSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const SkillsSection = async ({ content }: SkillsSectionProps) => {
+export const SkillsSection = async ({ content, index }: SkillsSectionProps) => {
   const categories = await getSkillCategoriesWithSkills();
 
   return (
@@ -14,7 +17,7 @@ export const SkillsSection = async ({ content }: SkillsSectionProps) => {
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">01 / Expertise</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Expertise')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>

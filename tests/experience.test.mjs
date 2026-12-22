@@ -37,6 +37,9 @@ function service(result, captures = []) {
     'next/cache': { unstable_cache: (fn) => fn },
     '@sentry/nextjs': { captureException: (error) => captures.push(error) },
     '@/helper/normalizeStringArray': arrays,
+    './listFallback': load('src/services/listFallback.ts', {
+      '@sentry/nextjs': { captureException: (error) => captures.push(error) },
+    }),
     '@/lib/supabase/public': {
       createPublicClient: () => ({ from: () => ({ select: () => ({ order: async () => result }) }) }),
     },
@@ -64,6 +67,7 @@ async function section(experiences) {
   const { ExperienceSection } = load('src/sections/ExperienceSection.tsx', {
     '@/services': { getExperiences: async () => experiences },
     '@/helper/formatExperiencePeriod': dates,
+    '@/helper/sectionKicker': load('src/helper/sectionKicker.ts'),
   });
   return ExperienceSection({ content: { title: 'Experience', subtitle: 'Career' } });
 }
@@ -99,4 +103,11 @@ test('renders ongoing roles with and without a valid start date', async () => {
     assert.doesNotMatch(html, /Outdated period/);
     if (start === '2020-01-01') assert.ok(html.includes('Jan 2020 – Present'));
   }
+});
+
+test('section labels are numbered by position and plain when the position is unknown', () => {
+  const { sectionKicker } = load('src/helper/sectionKicker.ts');
+  assert.equal(sectionKicker(3, 'Projects'), '03 / Projects');
+  assert.equal(sectionKicker(12, 'Writing'), '12 / Writing');
+  assert.equal(sectionKicker(undefined, 'Contact'), 'Contact');
 });

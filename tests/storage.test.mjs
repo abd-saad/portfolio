@@ -181,6 +181,7 @@ test('cached section markup uses stable image routes and preserves external badg
   const badges = load('src/sections/CertificationSection.tsx', {
     'next/image': imageMock,
     '@/helper/storageUrl': urls,
+    '@/helper/sectionKicker': load('src/helper/sectionKicker.ts'),
     '@/helper': { convertDate: value => value },
     '@/services': { getCertifications: async () => [
       { id: 1, name: 'Private badge', badge_image_url: `${project}/storage/v1/object/sign/assets/a.png?token=expired` },

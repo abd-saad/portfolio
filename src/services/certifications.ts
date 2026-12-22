@@ -1,6 +1,7 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { createPublicClient } from '@/lib/supabase/public';
+import { listOrEmpty } from './listFallback';
 
 export type Certification = {
   credential_id: string | null
@@ -14,7 +15,8 @@ export type Certification = {
   badge_image_url: string | null
 };
 
-export const getCertifications = unstable_cache(
+// Throws on a database error so that an empty list is never stored in the cache.
+const getCachedCertifications = unstable_cache(
   async (): Promise<Certification[]> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
@@ -22,8 +24,8 @@ export const getCertifications = unstable_cache(
       .select('*')
       .order('sequence', { ascending: true });
 
-    if (error || !data) return [];
-    return data.map((cert) => ({
+    if (error) throw new Error('Unable to load certifications');
+    return (data ?? []).map((cert) => ({
       ...cert,
       sequence: cert.sequence ?? 0,
     }));
@@ -31,3 +33,6 @@ export const getCertifications = unstable_cache(
   ['certifications'],
   { revalidate: 3600, tags: ['certifications'] }
 );
+
+export const getCertifications = () =>
+  listOrEmpty(() => getCachedCertifications(), 'Unable to load certifications');

@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { getFeaturedSolutions } from '@/services';
 import { THomepage } from '@/types';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface SolutionsSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const SolutionsSection = async ({ content }: SolutionsSectionProps) => {
+export const SolutionsSection = async ({ content, index }: SolutionsSectionProps) => {
   const solutions = await getFeaturedSolutions(3);
   if (solutions.length === 0) return null;
 
@@ -15,7 +18,7 @@ export const SolutionsSection = async ({ content }: SolutionsSectionProps) => {
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">04 / Solutions</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Solutions')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>
