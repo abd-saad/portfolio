@@ -1,11 +1,12 @@
 import { getBlogPostBySlug, getBlogPosts } from '@/services';
 import { shareCard } from '@/lib/shareCard';
+import { slugParams } from '@/lib/staticParams';
 
 // The link-preview card of an article that has no cover image: its title on
 // the site's card. Built ahead of time for published articles, like their pages.
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
+  return slugParams(posts.map((post) => post.slug));
 }
 
 export async function GET(_request: Request, { params }: RouteContext<'/blog/[slug]/og-image'>) {

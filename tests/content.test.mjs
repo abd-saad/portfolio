@@ -186,6 +186,7 @@ function blogPage(post, { others = [], outline = [] } = {}) {
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
     '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
+    '@/lib/staticParams': load('src/lib/staticParams.ts'),
   });
 }
 const params = Promise.resolve({ slug: 'hello' });
@@ -286,4 +287,19 @@ test('when categories cannot be loaded the articles are still listed', async () 
   assert.deepEqual(index.categories, []);
   assert.equal(captures.length, 1);
   assert.equal(captures[0].message, 'Unable to load blog categories');
+});
+
+test('static params list real slugs, and one placeholder when there is nothing to list', async () => {
+  const { slugParams, PLACEHOLDER_SLUG } = load('src/lib/staticParams.ts');
+  assert.deepEqual(slugParams(['a', null, 'b']), [{ slug: 'a' }, { slug: 'b' }]);
+  // The build needs at least one page per route, even while the blog is empty.
+  assert.deepEqual(slugParams([]), [{ slug: PLACEHOLDER_SLUG }]);
+  assert.deepEqual(slugParams([null]), [{ slug: PLACEHOLDER_SLUG }]);
+
+  assert.deepEqual(await blogPage(post).generateStaticParams(), [{ slug: 'hello' }]);
+  assert.deepEqual(await blogPage(null).generateStaticParams(), [{ slug: PLACEHOLDER_SLUG }]);
+  await assert.rejects(
+    blogPage(null).default({ params: Promise.resolve({ slug: PLACEHOLDER_SLUG }) }),
+    /NOT_FOUND/,
+  );
 });

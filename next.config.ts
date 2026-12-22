@@ -16,23 +16,12 @@ const isDev = process.env.NODE_ENV !== 'production';
 // are allowed on every page, not only on solution pages: moving between pages
 // inside the site keeps the policy of the page that was loaded first, so a
 // per-page exception would not apply to a visitor who arrived somewhere else.
-// Where browsers send a report when a page breaks the policy: the Sentry
-// project's security endpoint, built from the DSN. The key in it is the public
-// one that the browser bundle already contains. Without a DSN (for example in
-// CI) no reporting address is added.
-function cspReportUrl(dsn: string | undefined): string | null {
-  if (!dsn) return null;
-  try {
-    const { protocol, host, pathname, username } = new URL(dsn);
-    const projectId = pathname.replace(/^\/+|\/+$/g, '');
-    if (!username || !projectId) return null;
-    return `${protocol}//${host}/api/${projectId}/security/?sentry_key=${username}`;
-  } catch {
-    return null;
-  }
-}
 
-const reportUrl = cspReportUrl(process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN);
+// Where browsers send a report when a page breaks the policy: this site's own
+// /api/csp-report route (src/app/api/csp-report/route.ts), which passes it on
+// to Sentry. Sentry's address is not named here directly, so that a content
+// blocker that blocks that host does not also stop the reports.
+const reportUrl = '/api/csp-report';
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -51,7 +40,8 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   // "report-uri" is the older form and "report-to" the newer one; browsers
   // that know the newer one use it and ignore the other.
-  ...(reportUrl ? [`report-uri ${reportUrl}`, 'report-to csp-endpoint'] : []),
+  `report-uri ${reportUrl}`,
+  'report-to csp-endpoint',
 ].join('; ');
 
 const CSP_HEADER = 'Content-Security-Policy-Report-Only';
@@ -67,10 +57,19 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: CSP_HEADER, value: contentSecurityPolicy },
   // Names the address that "report-to" above refers to.
-  ...(reportUrl ? [{ key: 'Reporting-Endpoints', value: `csp-endpoint="${reportUrl}"` }] : []),
+  { key: 'Reporting-Endpoints', value: `csp-endpoint="${reportUrl}"` },
 ];
 
 const nextConfig: NextConfig = {
+  // Pages are prerendered as a static shell, and anything that must be read at
+  // request time streams into it.
+  cacheComponents: true,
+  // Off on purpose. With it on, the first visit to a blog or solution address
+  // that was not built ahead of time is answered with a loading shell, so the
+  // response is already "200 OK" before the page can find out that nothing
+  // exists there: unknown addresses stop returning 404. With it off, that
+  // first visit waits for the page, gets the right status, and is cached.
+  partialPrefetching: false,
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

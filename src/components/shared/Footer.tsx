@@ -1,12 +1,20 @@
 import React from 'react';
+import { cacheLife } from 'next/cache';
 import { fetchSocialLinks } from '@/services/socialLinks';
 import { SITE_NAME } from '@/lib/site';
+
+// The year in the copyright line. Reading the clock is not allowed while a page
+// is prerendered, so the value is cached and refreshed daily.
+async function getCurrentYear() {
+  'use cache';
+  cacheLife('days');
+  return new Date().getFullYear();
+}
 
 // Imported directly by the layout rather than through ./index: it reads the
 // database, and the index is also loaded by pages that run in the browser.
 export const Footer = async () => {
-  const links = await fetchSocialLinks();
-  const currentYear = new Date().getFullYear();
+  const [links, currentYear] = await Promise.all([fetchSocialLinks(), getCurrentYear()]);
 
   return (
     <footer className="pb-12 pt-8">

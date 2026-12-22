@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getBlogIndex } from '@/services';
 import { BlogList } from '@/components/blog/BlogList';
 import { pageMetadata } from '@/lib/site';
+import { slugParams } from '@/lib/staticParams';
 
 interface BlogCategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -12,7 +13,7 @@ interface BlogCategoryPageProps {
 // first article later is rendered on its first visit.
 export async function generateStaticParams() {
   const { categories } = await getBlogIndex();
-  return categories.map((category) => ({ slug: category.slug }));
+  return slugParams(categories.map((category) => category.slug));
 }
 
 export async function generateMetadata({ params }: BlogCategoryPageProps): Promise<Metadata> {
