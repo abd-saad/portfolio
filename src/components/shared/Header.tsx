@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Navigation } from './Navigation';
 
 interface HeaderProps {
@@ -13,9 +13,6 @@ type Theme = 'dark' | 'light';
 
 export const Header: React.FC<HeaderProps> = ({ sections }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
-
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof document === 'undefined') return 'dark';
     return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -30,25 +27,17 @@ export const Header: React.FC<HeaderProps> = ({ sections }) => {
     });
   };
 
-  const goHome = () => {
-    if (pathname === '/') {
-      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    router.push('/');
-  };
-
   return (
     <header className="sticky top-0 z-50 py-3.5 backdrop-blur-[18px]">
       <div className="section-shell relative flex items-center justify-between gap-5 rounded-[18px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_83%,transparent)] py-2.5 pl-[18px] pr-3 shadow-[0_12px_40px_rgba(0,0,0,.12)]">
-        <button
-          onClick={goHome}
+        <Link
+          href="/"
           className="flex items-center gap-2.5 text-sm font-[760] tracking-[-.02em] text-[var(--text)]"
-          aria-label="Go to homepage"
+          aria-label="abd_saad.dev, go to homepage"
         >
           <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_22px_var(--accent)]" />
           abd_saad.dev
-        </button>
+        </Link>
 
         <Navigation sections={sections} />
 

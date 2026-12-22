@@ -80,6 +80,7 @@ export default async function RootLayout({
         </script>
       </head>
       <body className={inter.className}>
+        <a href="#main" className="skip-link">Skip to content</a>
         <Script
             id="theme-init"
             strategy="beforeInteractive"
@@ -87,7 +88,7 @@ export default async function RootLayout({
           {themeScript}
         </Script>
         <Header sections={navSections} />
-        <main className="min-h-screen">
+        <main id="main" className="min-h-screen">
           {children}
         </main>
         <Footer sections={navSections} />
