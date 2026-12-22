@@ -34,7 +34,7 @@ export const CertificationSection = async ({ content, index }: CertificationSect
               <article key={cert.id} className="flex min-h-[250px] flex-col rounded-[28px] border border-[var(--line)] bg-[linear-gradient(145deg,var(--surface),var(--surface-2))] p-7">
                 <div className="grid h-[50px] w-[50px] place-items-center overflow-hidden rounded-[14px] border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]">
                   {badgeSrc ? (
-                    <Image src={badgeSrc} alt={cert.name} width={42} height={42} className="object-contain" sizes="42px" />
+                    <Image src={badgeSrc} alt={cert.name} width={42} height={42} className="object-contain" />
                   ) : (
                     <span className="text-xs font-black">CERT</span>
                   )}

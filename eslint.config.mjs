@@ -7,6 +7,18 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
+    // These files show images whose address comes from the CMS: any https
+    // host, a short-lived signed link, or a data URL for a diagram. next/image
+    // only loads from hosts listed in next.config.ts, so it cannot be used here.
+    files: [
+      'src/components/ui/MarkdownContent.tsx',
+      'src/components/solutions/SolutionSectionContent.tsx',
+      'src/app/blog/[[]slug]/page.tsx',
+      'src/app/solutions/[[]slug]/page.tsx',
+    ],
+    rules: { '@next/next/no-img-element': 'off' },
+  },
+  {
     ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts'],
   },
 ]
