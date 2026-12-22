@@ -7,31 +7,37 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Header, Footer } from '@/components/shared'
 import { getHomepage } from '@/services/homepage'
+import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
 const inter = Inter({ subsets: ['latin'] })
 
+// Site-wide defaults. Canonical URLs are set per page: anything placed here is
+// inherited, and an inherited canonical would mark every page as a copy of the
+// homepage.
+const { openGraph, twitter } = pageMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: '/' })
+
 export const metadata: Metadata = {
-  title: 'Abdullah Saad Portfolio - Devops Engineer',
-  description: 'Professional DevOps Engineer specializing in cloud infrastructure, automation solutions, and scalable system architecture.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
   keywords: 'DevOps Engineer, Cloud Architecture, AWS, Kubernetes, CI/CD, Infrastructure as Code, Docker, Terraform',
-  authors: [{ name: 'Abdullah Saad' }],
-  openGraph: {
-    title: 'Abdullah Saad Portfolio - Devops Engineer',
-    description: 'Professional DevOps Engineer specializing in cloud infrastructure, automation solutions, and scalable system architecture.',
-    type: 'website',
-    url: 'https://abd-saad.vercel.app',
-  }
+  authors: [{ name: SITE_NAME }],
+  openGraph,
+  twitter,
 }
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
-  name: 'Abdullah Saad',
-  jobTitle: 'Senior DevOps Engineer',
+  name: SITE_NAME,
+  jobTitle: JOB_TITLE,
   description:
       'Experienced DevOps Engineer specializing in cloud infrastructure, automation, and scalable solutions',
-  url: 'https://abd-saad.vercel.app',
+  url: SITE_URL,
   sameAs: [
     'https://github.com/abd-saad',
     'https://linkedin.com/in/abdullah-saad-93a0181b3',

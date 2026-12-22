@@ -1,25 +1,47 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { getSolutionBySlug } from '@/services';
+import { getSolutionBySlug, getSolutions } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
+import { getShareableImageUrl } from '@/helper/storageUrl';
+import { pageMetadata } from '@/lib/site';
 import { SolutionSectionContent } from '@/components/solutions/SolutionSectionContent';
 
 interface SolutionPageProps {
   params: Promise<{ slug: string }>;
 }
 
+// Published solutions are built ahead of time; a slug published later is
+// rendered on its first visit and then served from cache like the rest.
+export async function generateStaticParams() {
+  const solutions = await getSolutions();
+  return solutions.flatMap((solution) => (solution.slug ? [{ slug: solution.slug }] : []));
+}
+
 export async function generateMetadata({ params }: SolutionPageProps): Promise<Metadata> {
   const enabled = await isHomepageSectionEnabled('solutions');
-  if (!enabled) return { title: 'Solutions coming soon | Abdullah Saad' };
+  if (!enabled) return { title: 'Solutions coming soon', robots: { index: false } };
 
   const { slug } = await params;
   const solution = await getSolutionBySlug(slug);
 
-  if (!solution) return { title: 'Solution not found | Abdullah Saad' };
+  if (!solution) return { title: 'Solution not found', robots: { index: false } };
+
+  const title = solution.title ?? 'Solution';
+  const description = solution.excerpt ?? undefined;
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   return {
-    title: `${solution.title} | Abdullah Saad`,
-    description: solution.excerpt ?? undefined,
+    title,
+    description,
+    ...pageMetadata({
+      title,
+      description,
+      path: `/solutions/${slug}`,
+      image:
+        getShareableImageUrl(solution.cover_image_url, projectUrl) ??
+        getShareableImageUrl(solution.architecture_image_url, projectUrl),
+      article: { publishedTime: solution.published_at, modifiedTime: solution.updated_at },
+    }),
   };
 }
 
@@ -52,7 +74,7 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
 
         {solution.architecture_image_url && (
           <div className="mt-10 overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-3">
-            <img src={solution.architecture_image_url} alt={`${solution.title} architecture`} className="h-auto w-full rounded-[14px]" />
+            <img src={solution.architecture_image_url} alt={`${solution.title} architecture`} decoding="async" className="h-auto w-full rounded-[14px]" />
           </div>
         )}
 

@@ -17,7 +17,7 @@ Signed links expire, but downloaded files remain usable. Anyone can request a fr
 
 ## Verification
 
-Run `node --test tests/*.test.mjs`, `pnpm lint`, `pnpm exec tsc --noEmit --incremental false`, and `pnpm build`. The tests mock Storage calls and require no secret or live bucket.
+Run `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm build`. The tests mock Storage calls and require no secret or live bucket.
 
 After configuring the key, verify profile and badge images in a browser, including after leaving the page open for more than five minutes before scrolling to a badge. Download the résumé and check that repeated requests receive working signed links. Inspect headers without copying signed tokens into logs. Check the browser bundle contains no secret credentials.
 

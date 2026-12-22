@@ -2,6 +2,11 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The browser bundle only sees NEXT_PUBLIC_ variables. A Sentry DSN is safe to
+  // publish, so fall back to the server's value when no public one is set.
+  env: {
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || '',
+  },
   images: {
     formats: ['image/webp'],
     minimumCacheTTL: 3600,

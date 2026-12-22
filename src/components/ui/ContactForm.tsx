@@ -8,6 +8,8 @@ interface ContactFormData {
   email: string;
   company: string;
   message: string;
+  // Honeypot: hidden from people, so a value here marks an automated submission.
+  website: string;
 }
 
 export const ContactForm: React.FC = () => {
@@ -15,7 +17,8 @@ export const ContactForm: React.FC = () => {
     name: '',
     email: '',
     company: '',
-    message: ''
+    message: '',
+    website: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -42,12 +45,18 @@ export const ContactForm: React.FC = () => {
 
       if (res.ok) {
         setIsSubmitted(true);
-        setFormData({ name: '', email: '', company: '', message: '' });
+        setFormData({ name: '', email: '', company: '', message: '', website: '' });
         setTimeout(() => {
           setIsSubmitted(false);
         }, 3500);
       } else {
-        setErrorMsg('Failed to send message. Please try again later.');
+        // Show the server's reason when it gives one (for example the rate limit).
+        const data: unknown = await res.json().catch(() => null);
+        const serverError =
+          data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+            ? data.error
+            : '';
+        setErrorMsg(serverError || 'Failed to send message. Please try again later.');
       }
     } catch (err) {
       console.error(err);
@@ -93,6 +102,19 @@ export const ContactForm: React.FC = () => {
         </div>
       )}
 
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="website">Leave this field empty</label>
+        <input
+          type="text"
+          id="website"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={formData.website}
+          onChange={handleChange}
+        />
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className="mb-2 block text-xs font-semibold text-[var(--muted)]">
@@ -103,6 +125,7 @@ export const ContactForm: React.FC = () => {
             id="name"
             name="name"
             required
+            maxLength={100}
             value={formData.name}
             onChange={handleChange}
             className={fieldClassName}
@@ -118,6 +141,7 @@ export const ContactForm: React.FC = () => {
             id="email"
             name="email"
             required
+            maxLength={254}
             value={formData.email}
             onChange={handleChange}
             className={fieldClassName}
@@ -134,6 +158,7 @@ export const ContactForm: React.FC = () => {
           type="text"
           id="company"
           name="company"
+          maxLength={100}
           value={formData.company}
           onChange={handleChange}
           className={fieldClassName}
@@ -152,6 +177,7 @@ export const ContactForm: React.FC = () => {
           id="message"
           name="message"
           required
+          maxLength={5000}
           rows={6}
           value={formData.message}
           onChange={handleChange}

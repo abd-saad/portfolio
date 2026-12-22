@@ -28,3 +28,20 @@ export function getBadgeImageSrc(id: number, value: string | null, projectUrl: s
   }
   return null;
 }
+
+/**
+ * Returns an image URL only if other sites can load it, for use in link previews.
+ * Objects in this project's Storage are private, so their URLs would show a
+ * broken image; anything that is not plain https is rejected as well.
+ */
+export function getShareableImageUrl(value: string | null, projectUrl: string | undefined): string | null {
+  if (!value || parseStorageObjectUrl(value, projectUrl)) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    if (projectUrl && url.origin === new URL(projectUrl).origin) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}

@@ -11,6 +11,11 @@ import {
 } from '@/sections';
 import { getHomepage } from '@/services/homepage';
 import { THomepage } from '@/types/homepage';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export default async function Home() {
   const homepage = await getHomepage();
