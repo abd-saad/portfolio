@@ -1,24 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import ts from 'typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
-
-const loadDependency = createRequire(import.meta.url);
-
-// Transpile isolated modules with explicit boundary mocks; no live database or email calls.
-function load(file, mocks = {}) {
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-  });
-  const loaded = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (id) => id === 'server-only' ? {} : Object.hasOwn(mocks, id) ? mocks[id] : loadDependency(id), loaded, loaded.exports,
-  );
-  return loaded.exports;
-}
+import { load } from './helpers/load.mjs';
 
 const arrays = load('src/helper/normalizeStringArray.ts');
 const dates = load('src/helper/formatExperiencePeriod.ts');
@@ -91,8 +74,9 @@ test('hides an empty section and absent metadata and details', async () => {
     id: 1, title: 'Engineer', company: 'A long company name '.repeat(10),
     location: '', period: '', type: '', start: null, end: '2024-03-01', achievements: [], technologies: [],
   }]));
-  assert.doesNotMatch(html, /lucide-map-pin|lucide-calendar|lucide-clock|Key Achievements|Technologies Used/);
-  assert.match(html, /lg:col-span-3/);
+  // No period, location or type block, no achievements list, no technology chips.
+  assert.doesNotMatch(html, /<ul|<span|Present/);
+  assert.match(html, /<article[^>]*><div><\/div>/);
 });
 
 test('renders all achievements and formatted dates when details are available', async () => {
@@ -112,7 +96,6 @@ test('renders ongoing roles with and without a valid start date', async () => {
       start, end: null, achievements: [], technologies: [],
     }]));
     assert.match(html, /Present/);
-    assert.match(html, /lucide-calendar/);
     assert.doesNotMatch(html, /Outdated period/);
     if (start === '2020-01-01') assert.ok(html.includes('Jan 2020 – Present'));
   }
