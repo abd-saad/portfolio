@@ -77,7 +77,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <header className="mx-auto max-w-4xl border-b border-[var(--line)] pb-10">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">
             {post.categories.map((category) => (
-              <span key={category.id}>{category.name}</span>
+              <Link key={category.id} href={`/blog/category/${category.slug}`} className="hover:text-[var(--accent)]">{category.name}</Link>
             ))}
             {post.published_at && (
               <span>{new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>

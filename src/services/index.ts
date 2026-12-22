@@ -7,7 +7,7 @@ import { getSkillCategoriesWithSkills } from './skills';
 import { fetchSocialLinks } from './socialLinks';
 import { getCertifications } from './certifications';
 import { getFeaturedSolutions, getSolutions, getSolutionBySlug } from './solutions';
-import { getLatestBlogPosts, getBlogPosts, getBlogPostBySlug } from './blog';
+import { getLatestBlogPosts, getBlogPosts, getBlogPostBySlug, getBlogIndex } from './blog';
 
 export {
   getHomepage,
@@ -23,4 +23,5 @@ export {
   getLatestBlogPosts,
   getBlogPosts,
   getBlogPostBySlug,
+  getBlogIndex,
 };

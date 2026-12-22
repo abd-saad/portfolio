@@ -248,3 +248,41 @@ test('an article links to its newer and older neighbours and lists its sections'
   assert.doesNotMatch(short, /aria-label="Contents"/);
   assert.doesNotMatch(short, /aria-label="More articles"/);
 });
+
+test('the blog index pairs articles with categories and counts the categories in use', async () => {
+  const cloud = { id: 'c1', name: 'Cloud', slug: 'cloud' };
+  const sre = { id: 'c2', name: 'SRE', slug: 'sre' };
+  const blog = service('src/services/blog.ts', {
+    published_blog_posts: ok([{ id: 'p1', slug: 'one' }, { id: 'p2', slug: 'two' }, { id: 'p3', slug: 'three' }]),
+    blog_post_categories: ok([
+      { blog_post_id: 'p1', blog_categories: sre },
+      { blog_post_id: 'p1', blog_categories: cloud },
+      { blog_post_id: 'p2', blog_categories: cloud },
+      // A link to an unpublished article and one with no category are ignored.
+      { blog_post_id: 'draft', blog_categories: { id: 'c3', name: 'Drafts', slug: 'drafts' } },
+      { blog_post_id: 'p3', blog_categories: null },
+    ]),
+  });
+
+  const index = await blog.api.getBlogIndex();
+  assert.deepEqual(index.posts.map((post) => [post.slug, post.categories.map((category) => category.slug)]), [
+    ['one', ['sre', 'cloud']],
+    ['two', ['cloud']],
+    ['three', []],
+  ]);
+  assert.deepEqual(index.categories, [{ ...cloud, count: 2 }, { ...sre, count: 1 }]);
+});
+
+test('when categories cannot be loaded the articles are still listed', async () => {
+  const captures = [];
+  const blog = service('src/services/blog.ts', {
+    published_blog_posts: ok([{ id: 'p1', slug: 'one' }]),
+    blog_post_categories: failed,
+  }, captures);
+
+  const index = await blog.api.getBlogIndex();
+  assert.deepEqual(index.posts, [{ id: 'p1', slug: 'one', categories: [] }]);
+  assert.deepEqual(index.categories, []);
+  assert.equal(captures.length, 1);
+  assert.equal(captures[0].message, 'Unable to load blog categories');
+});
