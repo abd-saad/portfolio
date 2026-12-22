@@ -1,3 +1,5 @@
+import { escapeHtml } from '@/helper/escapeHtml';
+
 export interface ContactEmailProps {
   name: string;
   email: string;
@@ -5,7 +7,12 @@ export interface ContactEmailProps {
   message: string;
 }
 
-export function EmailTemplate({ name, email, company, message }: ContactEmailProps): string {
+// Every field comes from an anonymous visitor, so all of them are escaped
+// before being placed in the HTML.
+export function EmailTemplate(props: ContactEmailProps): string {
+  const name = escapeHtml(props.name);
+  const email = escapeHtml(props.email);
+  const company = props.company ? escapeHtml(props.company) : '';
   const companyRow = company
     ? `<tr>
         <td style="padding:10px 0;border-bottom:1px solid #f0f0f0;color:#6b7280;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:110px">Company</td>
@@ -13,7 +20,7 @@ export function EmailTemplate({ name, email, company, message }: ContactEmailPro
       </tr>`
     : '';
 
-  const safeMessage = message.replace(/\n/g, '<br/>');
+  const safeMessage = escapeHtml(props.message).replace(/\r?\n/g, '<br/>');
 
   return `<!DOCTYPE html>
 <html lang="en">
