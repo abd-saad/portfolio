@@ -9,6 +9,8 @@ const { renderToStaticMarkup } = dependency('react-dom/server');
 const { slugify } = load('src/helper/slugify.ts');
 const { MarkdownContent, headingOutline } = load('src/components/ui/MarkdownContent.tsx', {
   '@/helper/slugify': { slugify },
+  '@/lib/highlight': load('src/lib/highlight.ts'),
+  './CopyButton': { CopyButton: () => null },
 });
 
 // Renders Markdown to HTML without class attributes or the outer wrapper, so
@@ -91,7 +93,23 @@ test('three dashes on a line draw a rule', () => {
 
 test('markup written in the text is shown as text', () => {
   assert.equal(html('<script>alert(1)</script>'), '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>');
-  assert.equal(html('```html\n<b>*hi*</b>\n```').includes('&lt;b&gt;*hi*&lt;/b&gt;'), true);
+  // In a language without colours the code is printed as it is.
+  assert.equal(html('```text\n<b>*hi*</b>\n```').includes('<code>&lt;b&gt;*hi*&lt;/b&gt;</code>'), true);
+});
+
+test('code in a known language is coloured and its markup stays text', () => {
+  const yaml = html('```yaml\nreplicas: 3 # <script>alert(1)</script>\n```');
+  assert.match(yaml, /<span[^>]*>replicas:<\/span>/);
+  assert.match(yaml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(yaml, /<script/);
+
+  const markup = html('```html\n<img src=x onerror="alert(1)">\n```');
+  assert.doesNotMatch(markup, /<img/);
+  assert.match(markup, /&lt;/);
+
+  // "sh" is a short name for bash; an unknown name falls back to plain text.
+  assert.match(html('```sh\necho "hi"\n```'), /<code>.*<span/);
+  assert.match(html('```terraform\nresource "x" "y" {}\n```'), /<code>resource /);
 });
 
 test('headings, quotes and tables still render', () => {

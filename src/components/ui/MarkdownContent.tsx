@@ -1,5 +1,7 @@
 import React, { Fragment, type ReactNode } from 'react';
 import { slugify } from '@/helper/slugify';
+import { highlightCode } from '@/lib/highlight';
+import { CopyButton } from './CopyButton';
 
 type MarkdownContentProps = {
   content: string | null | undefined;
@@ -425,13 +427,25 @@ export function MarkdownContent({ content, className = '', headingAnchors = fals
                 {renderInline(block.text)}
               </blockquote>
             );
-          case 'code':
+          case 'code': {
+            const highlighted = highlightCode(block.text, block.language);
             return (
               <div key={index} className="overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface-2)]">
-                {block.language && <div className="border-b border-[var(--line)] px-4 py-2 text-[10px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{block.language}</div>}
-                <pre className="overflow-x-auto p-4 text-sm leading-6 text-[var(--text)]"><code>{block.text}</code></pre>
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{block.language ?? 'code'}</span>
+                  <CopyButton text={block.text} />
+                </div>
+                <pre className="overflow-x-auto p-4 text-sm leading-6 text-[var(--text)]">
+                  {highlighted !== null ? (
+                    // Built by highlightCode, which escapes the code itself.
+                    <code className="code-colors" dangerouslySetInnerHTML={{ __html: highlighted }} />
+                  ) : (
+                    <code>{block.text}</code>
+                  )}
+                </pre>
               </div>
             );
+          }
           case 'image':
             return (
               <figure key={index} className="overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-3">
