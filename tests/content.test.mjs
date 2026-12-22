@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import { load } from './helpers/load.mjs';
+
+const React = createRequire(import.meta.url)('react');
 
 // A stand-in database: every query on a table resolves to that table's result.
 function client(results) {
@@ -174,11 +177,12 @@ test('list queries return their rows and keep their cache tags', async () => {
   ]);
 });
 
-function blogPage(post) {
+function blogPage(post, { others = [], outline = [] } = {}) {
   return load('src/app/blog/[slug]/page.tsx', {
     'next/navigation': { notFound: () => { throw new Error('NOT_FOUND'); } },
-    '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [post, { slug: null }] : []) },
-    '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content },
+    '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [...others.slice(0, 1), post, { slug: null }, ...others.slice(1)] : []) },
+    'next/link': ({ href, children }) => React.createElement('a', { href }, children),
+    '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content, headingOutline: () => outline },
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
     '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
@@ -227,4 +231,20 @@ test('blog article structured data stays valid JSON even with markup in the titl
   // Exactly one script element: the title did not open or close another.
   assert.equal(html.match(/<script/g).length, 1);
   await assert.rejects(blogPage(null).default({ params }), /NOT_FOUND/);
+});
+
+test('an article links to its newer and older neighbours and lists its sections', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const others = [{ slug: 'newer-one', title: 'Newer one' }, { slug: 'older-one', title: 'Older one' }];
+  const outline = ['One', 'Two', 'Three'].map((text) => ({ level: 2, text, id: text.toLowerCase() }));
+  const html = renderToStaticMarkup(await blogPage(post, { others, outline }).default({ params }));
+
+  assert.match(html, /<nav aria-label="Contents"[\s\S]*href="#one"[\s\S]*href="#three"/);
+  assert.match(html, /href="\/blog\/newer-one"[^>]*>.*Newer/);
+  // The entry without an address is skipped, so the older link is the next real one.
+  assert.match(html, /href="\/blog\/older-one"[^>]*>.*Older/);
+
+  const short = renderToStaticMarkup(await blogPage(post, { outline: outline.slice(0, 2) }).default({ params }));
+  assert.doesNotMatch(short, /aria-label="Contents"/);
+  assert.doesNotMatch(short, /aria-label="More articles"/);
 });

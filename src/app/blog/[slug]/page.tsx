@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBlogPostBySlug, getBlogPosts } from '@/services';
-import { MarkdownContent } from '@/components/ui/MarkdownContent';
+import { MarkdownContent, headingOutline } from '@/components/ui/MarkdownContent';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { readingTime } from '@/helper/readingTime';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
@@ -45,6 +46,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
 
+  // A contents list is shown once an article has at least this many sections.
+  const sections = headingOutline(post.content).filter((heading) => heading.level === 2);
+  const showContents = sections.length >= 3;
+
+  // The list is newest first, so the entry before this one is the newer article.
+  const posts = (await getBlogPosts()).filter((item) => item.slug);
+  const position = posts.findIndex((item) => item.slug === slug);
+  const newer = position > 0 ? posts[position - 1] : null;
+  const older = position !== -1 && position < posts.length - 1 ? posts[position + 1] : null;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -85,9 +96,41 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         )}
 
         <div className="mx-auto mt-12 max-w-3xl">
-          <MarkdownContent content={post.content} />
+          {showContents && (
+            <nav aria-label="Contents" className="mb-10 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">In this article</p>
+              <ol className="mt-3 grid list-none gap-2 p-0 text-sm">
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`} className="text-[var(--muted)] hover:text-[var(--accent)]">{section.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          <MarkdownContent content={post.content} headingAnchors />
+
+          {(newer || older) && (
+            <nav aria-label="More articles" className="mt-14 grid gap-3.5 border-t border-[var(--line)] pt-8 sm:grid-cols-2">
+              {older ? <AdjacentArticle label="← Older" slug={older.slug} title={older.title} /> : <span />}
+              {newer && <AdjacentArticle label="Newer →" slug={newer.slug} title={newer.title} alignEnd />}
+            </nav>
+          )}
         </div>
       </div>
     </article>
+  );
+}
+
+function AdjacentArticle({ label, slug, title, alignEnd = false }: { label: string; slug: string | null; title: string | null; alignEnd?: boolean }) {
+  return (
+    <Link
+      href={`/blog/${slug}`}
+      className={`rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-5 transition hover:border-[var(--line-strong)] ${alignEnd ? 'sm:text-right' : ''}`}
+    >
+      <span className="block text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{label}</span>
+      <span className="mt-2 block text-sm font-semibold text-[var(--text)]">{title}</span>
+    </Link>
   );
 }

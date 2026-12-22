@@ -6,7 +6,10 @@ import { load } from './helpers/load.mjs';
 const dependency = createRequire(import.meta.url);
 const React = dependency('react');
 const { renderToStaticMarkup } = dependency('react-dom/server');
-const { MarkdownContent } = load('src/components/ui/MarkdownContent.tsx');
+const { slugify } = load('src/helper/slugify.ts');
+const { MarkdownContent, headingOutline } = load('src/components/ui/MarkdownContent.tsx', {
+  '@/helper/slugify': { slugify },
+});
 
 // Renders Markdown to HTML without class attributes or the outer wrapper, so
 // the assertions read as plain markup.
@@ -98,4 +101,41 @@ test('headings, quotes and tables still render', () => {
     html('| A | B |\n| --- | --- |\n| 1 | 2 |'),
     '<div><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>',
   );
+});
+
+function htmlWithAnchors(content) {
+  return renderToStaticMarkup(React.createElement(MarkdownContent, { content, headingAnchors: true }))
+    .replace(/ class="[^"]*"/g, '')
+    .replace(/^<div>|<\/div>$/g, '');
+}
+
+test('a heading becomes a readable address', () => {
+  assert.equal(slugify('Why Kubernetes?'), 'why-kubernetes');
+  assert.equal(slugify('  CI/CD & GitOps: part 2  '), 'ci-cd-gitops-part-2');
+  assert.equal(slugify('!!!'), 'section');
+});
+
+test('the outline lists headings as plain text with unique addresses', () => {
+  assert.deepEqual(
+    headingOutline('# Top\n\n## Setup\n\ntext\n\n## The `kubectl` *way*\n\n### Detail\n\n## Setup\n\n```\n## not a heading\n```'),
+    [
+      { level: 1, text: 'Top', id: 'top' },
+      { level: 2, text: 'Setup', id: 'setup' },
+      { level: 2, text: 'The kubectl way', id: 'the-kubectl-way' },
+      { level: 3, text: 'Detail', id: 'detail' },
+      { level: 2, text: 'Setup', id: 'setup-2' },
+    ],
+  );
+});
+
+test('with anchors on, each heading carries its address and a link to itself', () => {
+  assert.equal(
+    htmlWithAnchors('## Setup\n\n## Setup'),
+    '<h2 id="setup">Setup<a href="#setup" aria-label="Link to this section">#</a></h2>' +
+      '<h2 id="setup-2">Setup<a href="#setup-2" aria-label="Link to this section">#</a></h2>',
+  );
+});
+
+test('without anchors, headings have no address', () => {
+  assert.equal(html('## Setup'), '<h2>Setup</h2>');
 });
