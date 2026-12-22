@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { load } from './helpers/load.mjs';
 
-const dependency = createRequire(import.meta.url);
 function setEnv(t, name, value) {
   const previous = process.env[name];
   process.env[name] = value;
@@ -15,19 +12,6 @@ function setEnv(t, name, value) {
     else process.env[name] = previous;
   });
 }
-function load(file, mocks = {}) {
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-  });
-  const loaded = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    id => id === 'server-only' ? {} : Object.hasOwn(mocks, id) ? mocks[id] : dependency(id),
-    loaded, loaded.exports,
-  );
-  return loaded.exports;
-}
-
 const project = 'https://example.supabase.co';
 const urls = load('src/helper/storageUrl.ts');
 
@@ -187,17 +171,13 @@ test('cached section markup uses stable image routes and preserves external badg
     images.push(props);
     return React.createElement('img', { src: props.src, alt: props.alt });
   };
+  // The hero no longer shows a profile photo; it must not embed any Storage link.
   const hero = load('src/sections/HeroSection.tsx', {
-    'next/image': imageMock,
     '@/components/ui': { ScrollButtons: () => null, SocialLinks: () => null },
   });
   const content = { title: 'Title', subtitle: 'Subtitle' };
   const heroHtml = renderToStaticMarkup(await hero.HeroSection({ content }));
-  assert.equal(images[0].src, '/api/profile-image');
-  assert.equal(images[0].unoptimized, undefined);
-  assert.equal(images[0].preload, true);
-  assert.equal(images[0].sizes, '320px');
-  assert.doesNotMatch(heroHtml, /token=|object\/public/);
+  assert.doesNotMatch(heroHtml, /<img|token=|object\/public/);
   const badges = load('src/sections/CertificationSection.tsx', {
     'next/image': imageMock,
     '@/helper/storageUrl': urls,
@@ -209,14 +189,14 @@ test('cached section markup uses stable image routes and preserves external badg
     ] },
   });
   const html = renderToStaticMarkup(await badges.CertificationSection({ content }));
-  assert.equal(images.length, 3);
-  assert.equal(images[1].src, '/api/certifications/1/badge');
+  assert.equal(images.length, 2);
+  assert.equal(images[0].src, '/api/certifications/1/badge');
+  assert.equal(images[0].unoptimized, undefined);
+  assert.equal(images[0].sizes, '42px');
+  assert.equal(images[1].src, 'https://images.credly.com/b.png');
   assert.equal(images[1].unoptimized, undefined);
-  assert.equal(images[1].loading, 'lazy');
-  assert.equal(images[1].sizes, '64px');
-  assert.equal(images[2].unoptimized, undefined);
   assert.doesNotMatch(html, /token=|expired|object\/public/);
-  assert.match(html, /lucide-shield/);
+  assert.match(html, />CERT</);
 });
 
 test('resume preview redirects freshly, download stays JSON, and invalid modes never sign', async () => {
