@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { getLatestBlogPosts } from '@/services';
 import { THomepage } from '@/types';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface BlogSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const BlogSection = async ({ content }: BlogSectionProps) => {
+export const BlogSection = async ({ content, index }: BlogSectionProps) => {
   const posts = await getLatestBlogPosts(3);
   if (posts.length === 0) return null;
 
@@ -15,7 +18,7 @@ export const BlogSection = async ({ content }: BlogSectionProps) => {
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">06 / Writing</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Writing')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>

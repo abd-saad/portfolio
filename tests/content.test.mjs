@@ -26,6 +26,10 @@ function service(file, results, captures = [], wrap = fn => fn) {
     'next/cache': { unstable_cache: (fn, keys, options) => { cached.push({ keys, options }); return wrap(fn); } },
     '@sentry/nextjs': { captureException: error => captures.push(error) },
     '@/lib/supabase/public': { createPublicClient: () => client(results) },
+    '@/helper/normalizeStringArray': load('src/helper/normalizeStringArray.ts'),
+    './listFallback': load('src/services/listFallback.ts', {
+      '@sentry/nextjs': { captureException: error => captures.push(error) },
+    }),
   });
   return { api, cached };
 }
@@ -117,12 +121,66 @@ test('when the cache layer itself fails, the lookup is reported and read directl
   assert.equal(solutionCaptures.length, 1);
 });
 
+// Every list query, with the tables it reads. A failure in any one of them must
+// reach the cache as a rejection (which is not stored) and the caller as [].
+const listQueries = [
+  ['src/services/blog.ts', 'getLatestBlogPosts', ['published_blog_posts']],
+  ['src/services/blog.ts', 'getBlogPosts', ['published_blog_posts']],
+  ['src/services/solutions.ts', 'getFeaturedSolutions', ['published_solutions']],
+  ['src/services/solutions.ts', 'getSolutions', ['published_solutions']],
+  ['src/services/experience.ts', 'getProjects', ['projects']],
+  ['src/services/certifications.ts', 'getCertifications', ['certifications']],
+  ['src/services/skills.ts', 'getSkillCategoriesWithSkills', ['skill_categories', 'skills']],
+];
+
+test('a failed list query is reported and returns an empty list without being cached', async () => {
+  for (const [file, name, tables] of listQueries) {
+    for (const failingTable of tables) {
+      const results = Object.fromEntries(tables.map(table => [table, table === failingTable ? failed : ok([])]));
+      const captures = [];
+      const outcomes = [];
+      // Stands in for the cache: records whether each cached call resolved or rejected.
+      const recordingCache = fn => async (...args) => {
+        try {
+          const value = await fn(...args);
+          outcomes.push('stored');
+          return value;
+        } catch (error) {
+          outcomes.push('rejected');
+          throw error;
+        }
+      };
+      const { api } = service(file, results, captures, recordingCache);
+      assert.deepEqual(await api[name](), [], `${name} falls back to an empty list`);
+      assert.deepEqual(outcomes, ['rejected'], `${name} does not store the failure`);
+      assert.equal(captures.length, 1, `${name} reports once`);
+      assert.doesNotMatch(captures[0].message, /must not leak/);
+    }
+  }
+});
+
+test('list queries return their rows and keep their cache tags', async () => {
+  const blog = service('src/services/blog.ts', { published_blog_posts: ok([{ id: 'p1' }]) });
+  assert.deepEqual(await blog.api.getBlogPosts(), [{ id: 'p1' }]);
+  assert.deepEqual(await blog.api.getLatestBlogPosts(1), [{ id: 'p1' }]);
+  assert.deepEqual(blog.cached.find(item => item.keys.includes('blog-posts')).options, { revalidate: 3600, tags: ['blog'] });
+
+  const skills = service('src/services/skills.ts', {
+    skill_categories: ok([{ id: 1, title: 'Cloud' }]),
+    skills: ok([{ id: 7, name: 'AWS', category_id: 1 }, { id: 8, name: 'Go', category_id: 2 }]),
+  });
+  assert.deepEqual(await skills.api.getSkillCategoriesWithSkills(), [
+    { id: 1, title: 'Cloud', skills: [{ id: 7, name: 'AWS', category_id: 1 }] },
+  ]);
+});
+
 function blogPage(post) {
   return load('src/app/blog/[slug]/page.tsx', {
     'next/navigation': { notFound: () => { throw new Error('NOT_FOUND'); } },
     '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [post, { slug: null }] : []) },
     '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content },
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
+    '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
   });
 }
@@ -139,7 +197,10 @@ test('blog article metadata has a canonical URL, article card and its own image'
   const metadata = await page.generateMetadata({ params });
   assert.equal(metadata.title, post.title);
   assert.equal(metadata.description, 'An excerpt');
-  assert.deepEqual(metadata.alternates, { canonical: '/blog/hello' });
+  assert.deepEqual(metadata.alternates, {
+    canonical: '/blog/hello',
+    types: { 'application/rss+xml': '/blog/feed.xml' },
+  });
   assert.equal(metadata.openGraph.type, 'article');
   assert.equal(metadata.openGraph.siteName, 'Abdullah Saad');
   assert.equal(metadata.openGraph.publishedTime, '2026-01-02T00:00:00Z');

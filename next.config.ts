@@ -1,7 +1,56 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== 'production';
+
+// Content Security Policy, sent in report-only mode: the browser logs anything
+// that breaks it to the console but blocks nothing. Once the pages load without
+// reports, change CSP_HEADER below to "Content-Security-Policy" to enforce it.
+//
+// It has no nonces on purpose. A nonce is different on every request, which
+// would stop pages from being served from cache. That is why inline scripts
+// (the theme switch and structured data) need 'unsafe-inline'.
+//
+// Solution pages can draw an Excalidraw diagram in the browser. That library
+// uses eval, compiles WebAssembly and downloads its fonts from esm.sh. These
+// are allowed on every page, not only on solution pages: moving between pages
+// inside the site keeps the policy of the page that was loaded first, so a
+// per-page exception would not apply to a visitor who arrived somewhere else.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // In development, Vercel Analytics loads a debug script from its own host.
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'${isDev ? ' https://va.vercel-scripts.com' : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Cover images and badges come from other https hosts; diagrams are data URLs.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https://esm.sh",
+  // Sentry goes through the same-origin /monitoring tunnel.
+  `connect-src 'self' https://esm.sh${isDev ? ' ws: wss:' : ''}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const CSP_HEADER = 'Content-Security-Policy-Report-Only';
+
+const securityHeaders = [
+  // Browsers must not guess a file's type from its content.
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // Other sites learn the origin of a visitor coming from here, not the full URL.
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // No site may show this one inside a frame (clickjacking).
+  { key: 'X-Frame-Options', value: 'DENY' },
+  // The site uses none of these device features.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  { key: CSP_HEADER, value: contentSecurityPolicy },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: '/(.*)', headers: securityHeaders }];
+  },
   // The browser bundle only sees NEXT_PUBLIC_ variables. A Sentry DSN is safe to
   // publish, so fall back to the server's value when no public one is set.
   env: {

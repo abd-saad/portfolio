@@ -1,19 +1,22 @@
 import React from 'react';
 import { ContactForm, SocialLinks } from '@/components/ui';
 import { THomepage } from '@/types';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface ContactSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const ContactSection: React.FC<ContactSectionProps> = ({ content }) => {
+export const ContactSection: React.FC<ContactSectionProps> = ({ content, index }) => {
   return (
     <section id="contact" className="proto-section">
       <div className="section-shell">
         <div className="overflow-hidden rounded-[32px] border border-[var(--line)] bg-[linear-gradient(145deg,var(--surface),var(--surface-2))] p-7 shadow-[var(--shadow)] sm:p-10">
           <div className="grid gap-10 lg:grid-cols-[1fr_.85fr] lg:items-start">
             <div>
-              <p className="proto-kicker">05 / Contact</p>
+              <p className="proto-kicker">{sectionKicker(index, 'Contact')}</p>
               <h2 className="mt-3 max-w-[760px] text-[clamp(36px,6vw,68px)] font-[760] leading-none tracking-[-.055em] text-[var(--text)]">{content.title}</h2>
               <p className="mt-[18px] max-w-[620px] text-[var(--muted)]">{content.subtitle}</p>
 

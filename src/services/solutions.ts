@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache';
 import { captureException } from '@sentry/nextjs';
 import { createPublicClient } from '@/lib/supabase/public';
 import type { Tables } from '@/types/supabase';
+import { listOrEmpty } from './listFallback';
 
 export type PublishedSolution = Tables<'published_solutions'>;
 export type SolutionSection = Tables<'solution_sections'>;
@@ -14,8 +15,10 @@ export type SolutionDetail = PublishedSolution & {
   technologies: Technology[];
 };
 
-export const getFeaturedSolutions = unstable_cache(
-  async (limit = 3): Promise<PublishedSolution[]> => {
+// The list queries throw on a database error so that an empty list is never
+// stored in the cache; the exported functions fall back per request instead.
+const getCachedFeaturedSolutions = unstable_cache(
+  async (limit: number): Promise<PublishedSolution[]> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from('published_solutions')
@@ -24,14 +27,17 @@ export const getFeaturedSolutions = unstable_cache(
       .order('published_at', { ascending: false })
       .limit(limit);
 
-    if (error || !data) return [];
-    return data;
+    if (error) throw new Error('Unable to load featured solutions');
+    return data ?? [];
   },
   ['featured-solutions'],
   { revalidate: 3600, tags: ['solutions'] }
 );
 
-export const getSolutions = unstable_cache(
+export const getFeaturedSolutions = (limit = 3) =>
+  listOrEmpty(() => getCachedFeaturedSolutions(limit), 'Unable to load featured solutions');
+
+const getCachedSolutions = unstable_cache(
   async (): Promise<PublishedSolution[]> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
@@ -39,12 +45,14 @@ export const getSolutions = unstable_cache(
       .select('*')
       .order('published_at', { ascending: false });
 
-    if (error || !data) return [];
-    return data;
+    if (error) throw new Error('Unable to load solutions');
+    return data ?? [];
   },
   ['solutions'],
   { revalidate: 3600, tags: ['solutions'] }
 );
+
+export const getSolutions = () => listOrEmpty(() => getCachedSolutions(), 'Unable to load solutions');
 
 // Marks a failed database query, as opposed to a failure of the cache itself.
 class ContentQueryError extends Error {}

@@ -5,8 +5,9 @@ const REQUIRED_ENV_VARS = [
   'CONTACT_EMAIL',
   'RESEND_API_KEY',
   'SENTRY_DSN',
-  'SENTRY_AUTH_TOKEN',
 ] as const;
+// SENTRY_AUTH_TOKEN is not listed: only the build uses it, to upload source
+// maps, and the site runs without it.
 
 export function validateEnv() {
   const missing = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);

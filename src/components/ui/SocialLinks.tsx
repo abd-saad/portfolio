@@ -40,7 +40,7 @@ export const SocialLinks = async () => {
   const links = await fetchSocialLinks();
 
   return (
-    <div className="flex space-x-4">
+    <div className="flex gap-3">
       {links.map((social) => {
         const Icon = iconMap[social.icon] || Github;
         return (
@@ -49,11 +49,11 @@ export const SocialLinks = async () => {
             href={social.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100 hover:-translate-y-1"
-            title={social.label}
+            className="group relative grid h-12 w-12 place-items-center rounded-[14px] border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:bg-[var(--surface-3)] hover:text-[var(--text)]"
+            aria-label={social.label}
           >
-            <Icon className="h-6 w-6 text-gray-600 group-hover:text-blue-600 transition-colors" />
-            <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+            <Icon className="h-5 w-5" />
+            <div aria-hidden="true" className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface-3)] px-2 py-1 text-xs font-semibold text-[var(--text)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               {social.label}
             </div>
           </a>

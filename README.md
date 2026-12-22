@@ -35,7 +35,7 @@ Create `.env.local` in the project root. The app refuses to start if any require
 | `CONTACT_EMAIL` | yes | Address that receives contact-form messages |
 | `RESEND_API_KEY` | yes | Resend key used to send those messages |
 | `SENTRY_DSN` | yes | Sentry project DSN |
-| `SENTRY_AUTH_TOKEN` | yes | Lets the build upload source maps to Sentry |
+| `SENTRY_AUTH_TOKEN` | build only | Lets the build upload source maps to Sentry. The site runs without it |
 | `RESEND_EMAIL_FROM` | no | Sender address, once a domain is verified in Resend |
 | `NEXT_PUBLIC_SENTRY_DSN` | no | DSN for the browser; defaults to `SENTRY_DSN` |
 

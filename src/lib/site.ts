@@ -7,6 +7,18 @@ export const SITE_TITLE = `${SITE_NAME} | ${JOB_TITLE}`;
 export const SITE_DESCRIPTION =
   'Professional DevOps Engineer specializing in cloud infrastructure, automation solutions, and scalable system architecture.';
 
+/** The blog's RSS feed, served by src/app/blog/feed.xml/route.ts. */
+export const BLOG_FEED_PATH = '/blog/feed.xml';
+
+/**
+ * Canonical URL of a page plus the link that lets feed readers find the blog
+ * feed. Pages replace `alternates` as a whole, so both must be set together.
+ */
+export const pageAlternates = (path: string) => ({
+  canonical: path,
+  types: { 'application/rss+xml': BLOG_FEED_PATH },
+});
+
 /** The generated card served by src/app/og-image/route.tsx. */
 export const DEFAULT_SHARE_IMAGE = {
   url: '/og-image',
@@ -26,7 +38,7 @@ type SocialOptions = {
 };
 
 /**
- * Canonical URL plus Open Graph and Twitter card for one page.
+ * Canonical URL, feed link, plus Open Graph and Twitter card for one page.
  *
  * Next.js replaces nested metadata objects instead of merging them, so a page
  * that sets `openGraph` loses whatever the layout set. Building the complete
@@ -36,7 +48,7 @@ export function pageMetadata({ title, description, path, image, article }: Socia
   const images = image ? [{ url: image, alt: title }] : [DEFAULT_SHARE_IMAGE];
 
   return {
-    alternates: { canonical: path },
+    alternates: pageAlternates(path),
     openGraph: {
       siteName: SITE_NAME,
       locale: 'en_US',

@@ -12,18 +12,29 @@ import {
 import { getHomepage } from '@/services/homepage';
 import { THomepage } from '@/types/homepage';
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/site';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/' },
+  alternates: pageAlternates('/'),
 };
 
 export default async function Home() {
   const homepage = await getHomepage();
 
-  return <>{homepage.map((homepageItem) => renderHomepage(homepageItem))}</>;
+  // Number the visible sections in the order the database gives them. The hero
+  // has no number, and neither does a section that is switched off.
+  let position = 0;
+  return (
+    <>
+      {homepage.map((section) => {
+        const numbered = section.enabled !== false && section.section_type !== 'hero';
+        return renderHomepage(section, numbered ? ++position : undefined);
+      })}
+    </>
+  );
 }
 
-const renderHomepage = (homepage: THomepage) => {
+const renderHomepage = (homepage: THomepage, index?: number) => {
   if (homepage.enabled === false) {
     return <ComingSoonSection key={homepage.id} content={homepage} />;
   }
@@ -32,19 +43,19 @@ const renderHomepage = (homepage: THomepage) => {
     case 'hero':
       return <HeroSection key={homepage.id} content={homepage} />;
     case 'skills':
-      return <SkillsSection key={homepage.id} content={homepage} />;
+      return <SkillsSection key={homepage.id} content={homepage} index={index} />;
     case 'experience':
-      return <ExperienceSection key={homepage.id} content={homepage} />;
+      return <ExperienceSection key={homepage.id} content={homepage} index={index} />;
     case 'projects':
-      return <ProjectSection key={homepage.id} content={homepage} />;
+      return <ProjectSection key={homepage.id} content={homepage} index={index} />;
     case 'solutions':
-      return <SolutionsSection key={homepage.id} content={homepage} />;
+      return <SolutionsSection key={homepage.id} content={homepage} index={index} />;
     case 'certifications':
-      return <CertificationSection key={homepage.id} content={homepage} />;
+      return <CertificationSection key={homepage.id} content={homepage} index={index} />;
     case 'blog':
-      return <BlogSection key={homepage.id} content={homepage} />;
+      return <BlogSection key={homepage.id} content={homepage} index={index} />;
     case 'contact':
-      return <ContactSection key={homepage.id} content={homepage} />;
+      return <ContactSection key={homepage.id} content={homepage} index={index} />;
     default:
       return null;
   }

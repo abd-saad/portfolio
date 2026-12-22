@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createPublicClient } from '@/lib/supabase/public';
 import { captureException } from '@sentry/nextjs';
 import { normalizeStringArray } from '@/helper/normalizeStringArray';
+import { listOrEmpty } from './listFallback';
 
 export type Experience = {
   id: number;
@@ -54,7 +55,8 @@ export const getExperiences = unstable_cache(
   { revalidate: 3600, tags: ['experiences'] }
 );
 
-export const getProjects = unstable_cache(
+// Throws on a database error so that an empty list is never stored in the cache.
+const getCachedProjects = unstable_cache(
   async (): Promise<Project[]> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
@@ -62,8 +64,8 @@ export const getProjects = unstable_cache(
       .select('*')
       .order('sequence', { ascending: true });
 
-    if (error || !data) return [];
-    return data.map((proj) => ({
+    if (error) throw new Error('Unable to load projects');
+    return (data ?? []).map((proj) => ({
       ...proj,
       description: proj.description ?? '',
       sequence: proj.sequence ?? 0,
@@ -76,3 +78,5 @@ export const getProjects = unstable_cache(
   ['projects'],
   { revalidate: 3600, tags: ['projects'] }
 );
+
+export const getProjects = () => listOrEmpty(() => getCachedProjects(), 'Unable to load projects');

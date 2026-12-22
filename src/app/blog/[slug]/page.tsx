@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getBlogPostBySlug, getBlogPosts } from '@/services';
 import { MarkdownContent } from '@/components/ui/MarkdownContent';
 import { getShareableImageUrl } from '@/helper/storageUrl';
+import { readingTime } from '@/helper/readingTime';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
 
 interface BlogPostPageProps {
@@ -70,6 +71,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             {post.published_at && (
               <span>{new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
             )}
+            <span>{readingTime(post.content)} min read</span>
           </div>
 
           <h1 className="mt-4 text-4xl font-semibold tracking-[-.045em] text-[var(--text)] md:text-6xl">{post.title}</h1>

@@ -4,12 +4,15 @@ import { getCertifications } from '@/services';
 import { THomepage } from '@/types';
 import { convertDate } from '@/helper';
 import { getBadgeImageSrc } from '@/helper/storageUrl';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface CertificationSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const CertificationSection = async ({ content }: CertificationSectionProps) => {
+export const CertificationSection = async ({ content, index }: CertificationSectionProps) => {
   const certifications = await getCertifications();
   if (certifications.length === 0) return null;
 
@@ -18,7 +21,7 @@ export const CertificationSection = async ({ content }: CertificationSectionProp
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">04 / Certifications</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Certifications')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>

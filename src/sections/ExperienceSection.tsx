@@ -2,12 +2,15 @@ import React from 'react';
 import { getExperiences } from '@/services';
 import { THomepage } from '@/types';
 import { formatExperiencePeriod } from '@/helper/formatExperiencePeriod';
+import { sectionKicker } from '@/helper/sectionKicker';
 
 interface ExperienceSectionProps {
   content: THomepage;
+  /** Position among the numbered homepage sections; omitted when unknown. */
+  index?: number;
 }
 
-export const ExperienceSection = async ({ content }: ExperienceSectionProps) => {
+export const ExperienceSection = async ({ content, index }: ExperienceSectionProps) => {
   const experiences = await getExperiences();
   if (experiences.length === 0) return null;
 
@@ -16,7 +19,7 @@ export const ExperienceSection = async ({ content }: ExperienceSectionProps) => 
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
-            <p className="proto-kicker">02 / Experience</p>
+            <p className="proto-kicker">{sectionKicker(index, 'Experience')}</p>
             <h2 className="proto-title">{content.title}</h2>
           </div>
           <p className="proto-intro">{content.subtitle}</p>
