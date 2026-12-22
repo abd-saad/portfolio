@@ -5,27 +5,35 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 // Content Security Policy, sent in report-only mode: the browser logs anything
 // that breaks it to the console but blocks nothing. Once the pages load without
-// reports, rename the header below to "Content-Security-Policy" to enforce it.
+// reports, change CSP_HEADER below to "Content-Security-Policy" to enforce it.
 //
 // It has no nonces on purpose. A nonce is different on every request, which
 // would stop pages from being served from cache. That is why inline scripts
 // (the theme switch and structured data) need 'unsafe-inline'.
+//
+// Solution pages can draw an Excalidraw diagram in the browser. That library
+// uses eval, compiles WebAssembly and downloads its fonts from esm.sh. These
+// are allowed on every page, not only on solution pages: moving between pages
+// inside the site keeps the policy of the page that was loaded first, so a
+// per-page exception would not apply to a visitor who arrived somewhere else.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  // In development, React needs eval and Vercel Analytics loads a debug script.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''}`,
+  // In development, Vercel Analytics loads a debug script from its own host.
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'${isDev ? ' https://va.vercel-scripts.com' : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Cover images and badges come from other https hosts; diagrams are data URLs.
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://esm.sh",
   // Sentry goes through the same-origin /monitoring tunnel.
-  `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
+  `connect-src 'self' https://esm.sh${isDev ? ' ws: wss:' : ''}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
+
+const CSP_HEADER = 'Content-Security-Policy-Report-Only';
 
 const securityHeaders = [
   // Browsers must not guess a file's type from its content.
@@ -36,7 +44,7 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   // The site uses none of these device features.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-  { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
+  { key: CSP_HEADER, value: contentSecurityPolicy },
 ];
 
 const nextConfig: NextConfig = {
