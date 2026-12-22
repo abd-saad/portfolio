@@ -1,9 +1,19 @@
 import React, { Fragment, type ReactNode } from 'react';
+import { slugify } from '@/helper/slugify';
+import { highlightCode } from '@/lib/highlight';
+import { CopyButton } from './CopyButton';
 
 type MarkdownContentProps = {
   content: string | null | undefined;
   className?: string;
+  /**
+   * Gives every heading an id and a link to itself. Off by default: a page that
+   * renders several pieces of Markdown could otherwise repeat an id.
+   */
+  headingAnchors?: boolean;
 };
+
+export type OutlineEntry = { level: number; text: string; id: string };
 
 type ListBlock = { type: 'list'; ordered: boolean; items: ListItem[] };
 type ListItem = { text: string; children: ListBlock[] };
@@ -327,6 +337,36 @@ function parseBlocks(content: string): Block[] {
   return blocks;
 }
 
+// The text of a heading without its Markdown markers.
+function plainText(markdown: string): string {
+  return markdown
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/`|\*\*|__|~~/g, '')
+    .replace(/(^|\W)[*_](?=\S)/g, '$1')
+    .replace(/(\S)[*_](?=\W|$)/g, '$1')
+    .trim();
+}
+
+function outlineOf(blocks: Block[]): OutlineEntry[] {
+  const used = new Map<string, number>();
+  return blocks.flatMap((block) => {
+    if (block.type !== 'heading') return [];
+    const text = plainText(block.text);
+    const base = slugify(text);
+    const count = (used.get(base) ?? 0) + 1;
+    used.set(base, count);
+    return [{ level: block.level, text, id: count === 1 ? base : `${base}-${count}` }];
+  });
+}
+
+/**
+ * The headings of a piece of Markdown, in order, each with the id that
+ * `MarkdownContent` gives it when `headingAnchors` is on.
+ */
+export function headingOutline(content: string | null | undefined): OutlineEntry[] {
+  return content?.trim() ? outlineOf(parseBlocks(content)) : [];
+}
+
 const headingClass = (level: number) => {
   if (level === 1) return 'text-3xl md:text-4xl';
   if (level === 2) return 'text-2xl md:text-3xl';
@@ -354,20 +394,28 @@ function List({ list, nested = false }: { list: ListBlock; nested?: boolean }) {
   );
 }
 
-export function MarkdownContent({ content, className = '' }: MarkdownContentProps) {
+export function MarkdownContent({ content, className = '', headingAnchors = false }: MarkdownContentProps) {
   if (!content?.trim()) return null;
 
   const blocks = parseBlocks(content);
+  const outline = headingAnchors ? outlineOf(blocks) : [];
+  let headingIndex = 0;
 
   return (
     <div className={`markdown-content grid gap-5 text-[15px] leading-8 text-[var(--muted)] md:text-base ${className}`.trim()}>
       {blocks.map((block, index) => {
         switch (block.type) {
           case 'heading': {
-            const Tag = `h${Math.min(block.level, 6)}` as keyof React.JSX.IntrinsicElements;
+            const Tag = `h${Math.min(block.level, 6)}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            const id = headingAnchors ? outline[headingIndex++]?.id : undefined;
             return (
-              <Tag key={index} className={`${headingClass(block.level)} mt-2 font-semibold tracking-[-.03em] text-[var(--text)]`}>
+              <Tag key={index} id={id} className={`${headingClass(block.level)} group mt-2 scroll-mt-[100px] font-semibold tracking-[-.03em] text-[var(--text)]`}>
                 {renderInline(block.text)}
+                {id && (
+                  <a href={`#${id}`} aria-label="Link to this section" className="ml-2 text-[var(--muted-2)] opacity-0 transition hover:text-[var(--accent)] focus-visible:opacity-100 group-hover:opacity-100">
+                    #
+                  </a>
+                )}
               </Tag>
             );
           }
@@ -379,13 +427,25 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
                 {renderInline(block.text)}
               </blockquote>
             );
-          case 'code':
+          case 'code': {
+            const highlighted = highlightCode(block.text, block.language);
             return (
               <div key={index} className="overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface-2)]">
-                {block.language && <div className="border-b border-[var(--line)] px-4 py-2 text-[10px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{block.language}</div>}
-                <pre className="overflow-x-auto p-4 text-sm leading-6 text-[var(--text)]"><code>{block.text}</code></pre>
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{block.language ?? 'code'}</span>
+                  <CopyButton text={block.text} />
+                </div>
+                <pre className="overflow-x-auto p-4 text-sm leading-6 text-[var(--text)]">
+                  {highlighted !== null ? (
+                    // Built by highlightCode, which escapes the code itself.
+                    <code className="code-colors" dangerouslySetInnerHTML={{ __html: highlighted }} />
+                  ) : (
+                    <code>{block.text}</code>
+                  )}
+                </pre>
               </div>
             );
+          }
           case 'image':
             return (
               <figure key={index} className="overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-3">

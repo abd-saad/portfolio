@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getBlogPosts, getSolutions } from '@/services';
+import { getBlogIndex, getSolutions } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
 import { SITE_URL } from '@/lib/site';
 
@@ -12,8 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // While the solutions section is switched off its pages redirect to the
   // homepage, so they are left out.
   const solutionsEnabled = await isHomepageSectionEnabled('solutions');
-  const [posts, solutions] = await Promise.all([
-    getBlogPosts(),
+  const [{ posts, categories }, solutions] = await Promise.all([
+    getBlogIndex(),
     solutionsEnabled ? getSolutions() : [],
   ]);
 
@@ -23,6 +23,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(solutionsEnabled
       ? [{ url: `${SITE_URL}/solutions`, changeFrequency: 'monthly' as const, priority: 0.7 }]
       : []),
+    ...categories.map((category) => ({
+      url: `${SITE_URL}/blog/category/${category.slug}`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.5,
+    })),
     ...posts
       .filter((post) => post.slug)
       .map((post) => ({

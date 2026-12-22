@@ -51,6 +51,63 @@ const getCachedBlogPosts = unstable_cache(
 
 export const getBlogPosts = () => listOrEmpty(() => getCachedBlogPosts(), 'Unable to load blog posts');
 
+export type BlogIndexPost = PublishedBlogPost & { categories: BlogCategory[] };
+export type BlogIndex = {
+  posts: BlogIndexPost[];
+  /** Categories that have at least one published article, by name. */
+  categories: (BlogCategory & { count: number })[];
+};
+
+// Every link between an article and a category, in one query.
+const getCachedBlogCategoryLinks = unstable_cache(
+  async (): Promise<{ blog_post_id: string; category: BlogCategory }[]> => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from('blog_post_categories')
+      .select('blog_post_id, blog_categories(*)');
+
+    if (error) throw new Error('Unable to load blog categories');
+    return (data ?? []).flatMap((link) =>
+      link.blog_categories ? [{ blog_post_id: link.blog_post_id, category: link.blog_categories }] : [],
+    );
+  },
+  ['blog-category-links'],
+  { revalidate: 3600, tags: ['blog'] }
+);
+
+/**
+ * Published articles, newest first, each with its categories, plus the list of
+ * categories in use. If the categories cannot be loaded the articles are still
+ * returned, without any.
+ */
+export async function getBlogIndex(): Promise<BlogIndex> {
+  const [posts, links] = await Promise.all([
+    getBlogPosts(),
+    listOrEmpty(() => getCachedBlogCategoryLinks(), 'Unable to load blog categories'),
+  ]);
+
+  const byPost = new Map<string, BlogCategory[]>();
+  for (const link of links) {
+    byPost.set(link.blog_post_id, [...(byPost.get(link.blog_post_id) ?? []), link.category]);
+  }
+
+  const withCategories = posts.map((post) => ({ ...post, categories: (post.id && byPost.get(post.id)) || [] }));
+
+  const counts = new Map<string, BlogCategory & { count: number }>();
+  for (const post of withCategories) {
+    for (const category of post.categories) {
+      const entry = counts.get(category.id) ?? { ...category, count: 0 };
+      entry.count += 1;
+      counts.set(category.id, entry);
+    }
+  }
+
+  return {
+    posts: withCategories,
+    categories: [...counts.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
 // Marks a failed database query, as opposed to a failure of the cache itself.
 class ContentQueryError extends Error {}
 
