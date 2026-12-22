@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Navigation } from './Navigation';
 
 interface HeaderProps {
@@ -13,6 +14,7 @@ type Theme = 'dark' | 'light';
 
 export const Header: React.FC<HeaderProps> = ({ sections }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof document === 'undefined') return 'dark';
     return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -32,6 +34,13 @@ export const Header: React.FC<HeaderProps> = ({ sections }) => {
       <div className="section-shell relative flex items-center justify-between gap-5 rounded-[18px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_83%,transparent)] py-2.5 pl-[18px] pr-3 shadow-[0_12px_40px_rgba(0,0,0,.12)]">
         <Link
           href="/"
+          // A link to the page you are already on does not scroll, so on the
+          // homepage the logo returns to the top itself.
+          onClick={(event) => {
+            if (pathname !== '/') return;
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           className="flex items-center gap-2.5 text-sm font-[760] tracking-[-.02em] text-[var(--text)]"
           aria-label="abd_saad.dev, go to homepage"
         >
