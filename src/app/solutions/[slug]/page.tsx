@@ -83,8 +83,7 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
           {solution.sections.map((section) => (
             <section key={section.id} className="grid gap-4 border-b border-[var(--line)] pb-10 md:grid-cols-[220px_1fr]">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{section.section_type}</p>
-                <h2 className="mt-2 text-xl font-semibold tracking-[-.03em] text-[var(--text)]">{section.title}</h2>
+                <h2 className="text-xl font-semibold tracking-[-.03em] text-[var(--text)]">{section.title}</h2>
               </div>
               <div className="min-w-0">
                 <SolutionSectionContent section={section} />
