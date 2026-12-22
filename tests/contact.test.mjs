@@ -32,6 +32,7 @@ function setup(t, { sendResult = { error: null } } = {}) {
   t.after(() => { process.env = previous; });
   const sent = [];
   const messages = [];
+  const reports = [];
   class Resend {
     constructor() {
       this.emails = { send: async payload => { sent.push(payload); return sendResult; } };
@@ -39,8 +40,13 @@ function setup(t, { sendResult = { error: null } } = {}) {
   }
   const route = load('src/app/api/contact/route.ts', {
     resend: { Resend },
-    '@sentry/nextjs': { captureMessage: message => messages.push(message) },
+    '@sentry/nextjs': {
+      captureMessage: message => messages.push(message),
+      captureException: (error, hint) => reports.push({ error, hint }),
+    },
     '@/components/ui/EmailTemplate': template,
+    // A fresh limiter per route, so tests do not share its state.
+    '@/lib/rateLimit': load('src/lib/rateLimit.ts'),
   });
   const ip = `203.0.113.${nextIp++}`;
   const post = body => route.POST(new Request('https://example.test/api/contact', {
@@ -48,7 +54,7 @@ function setup(t, { sendResult = { error: null } } = {}) {
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   }));
-  return { post, sent, messages };
+  return { post, sent, messages, reports };
 }
 
 const valid = { name: 'Ada', email: 'ada@example.com', company: 'Acme', message: 'Hello there' };
@@ -114,10 +120,45 @@ test('limits one address to three requests per window', async t => {
   assert.equal(sent.length, 3);
 });
 
-test('reports a provider failure without leaking it', async t => {
-  const { post } = setup(t, { sendResult: { error: { message: 'provider secret detail' } } });
+test('a provider failure is answered with 500 and reported once, without leaking it', async t => {
+  const { post, reports } = setup(t, {
+    sendResult: { error: { name: 'rate_limit_exceeded', message: 'provider secret detail' } },
+  });
   t.mock.method(console, 'error', () => {});
   const response = await post(valid);
   assert.equal(response.status, 500);
   assert.doesNotMatch(JSON.stringify(await response.json()), /provider secret detail/);
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].error.message, 'Contact form email could not be sent');
+  assert.deepEqual(reports[0].hint, { tags: { resend_error: 'rate_limit_exceeded' } });
+  assert.doesNotMatch(JSON.stringify(reports), /provider secret detail|Hello there|ada@example\.com/);
+});
+
+test('a missing recipient address is answered with 500 and reported', async t => {
+  const { post, sent, reports } = setup(t);
+  delete process.env.CONTACT_EMAIL;
+  t.mock.method(console, 'error', () => {});
+  assert.equal((await post(valid)).status, 500);
+  assert.equal(sent.length, 0);
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].error.message, 'Contact form recipient is not configured');
+});
+
+test('an address is allowed again once its window has passed', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const { post } = setup(t);
+  for (let i = 0; i < 3; i++) assert.equal((await post(valid)).status, 200);
+  assert.equal((await post(valid)).status, 429);
+  t.mock.timers.tick(10 * 60 * 1000 + 1);
+  assert.equal((await post(valid)).status, 200);
+});
+
+test('expired entries are removed once the limiter holds many addresses', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const limiter = load('src/lib/rateLimit.ts');
+  for (let i = 0; i < 600; i++) assert.equal(limiter.isRateLimited(`198.51.${Math.floor(i / 250)}.${i % 250}`), false);
+  assert.equal(limiter.rateLimitSize(), 600);
+  t.mock.timers.tick(10 * 60 * 1000 + 1);
+  limiter.isRateLimited('192.0.2.1');
+  assert.equal(limiter.rateLimitSize(), 1);
 });
