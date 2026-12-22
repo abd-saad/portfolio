@@ -1,7 +1,48 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== 'production';
+
+// Content Security Policy, sent in report-only mode: the browser logs anything
+// that breaks it to the console but blocks nothing. Once the pages load without
+// reports, rename the header below to "Content-Security-Policy" to enforce it.
+//
+// It has no nonces on purpose. A nonce is different on every request, which
+// would stop pages from being served from cache. That is why inline scripts
+// (the theme switch and structured data) need 'unsafe-inline'.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // In development, React needs eval and Vercel Analytics loads a debug script.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Cover images and badges come from other https hosts; diagrams are data URLs.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  // Sentry goes through the same-origin /monitoring tunnel.
+  `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const securityHeaders = [
+  // Browsers must not guess a file's type from its content.
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // Other sites learn the origin of a visitor coming from here, not the full URL.
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // No site may show this one inside a frame (clickjacking).
+  { key: 'X-Frame-Options', value: 'DENY' },
+  // The site uses none of these device features.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: '/(.*)', headers: securityHeaders }];
+  },
   // The browser bundle only sees NEXT_PUBLIC_ variables. A Sentry DSN is safe to
   // publish, so fall back to the server's value when no public one is set.
   env: {
