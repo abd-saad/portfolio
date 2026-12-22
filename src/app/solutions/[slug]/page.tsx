@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getSolutionBySlug, getSolutions } from '@/services';
+import type { SolutionDetail } from '@/services/solutions';
 import { isHomepageSectionEnabled } from '@/services/homepage';
+import { uniqueSlugs } from '@/helper/slugify';
 import { getShareableImageUrl } from '@/helper/storageUrl';
-import { pageMetadata } from '@/lib/site';
+import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
 import { slugParams } from '@/lib/staticParams';
+import { ContentsList } from '@/components/ui/ContentsList';
 import { SolutionSectionContent } from '@/components/solutions/SolutionSectionContent';
 
 interface SolutionPageProps {
@@ -18,6 +21,17 @@ export async function generateStaticParams() {
   return slugParams(solutions.map((solution) => solution.slug));
 }
 
+// The case study's own image when other sites can load it, otherwise a card with
+// its title, drawn by ./og-image/route.tsx.
+const shareImage = (slug: string, solution: SolutionDetail) => {
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return (
+    getShareableImageUrl(solution.cover_image_url, projectUrl) ??
+    getShareableImageUrl(solution.architecture_image_url, projectUrl) ??
+    `${SITE_URL}/solutions/${slug}/og-image`
+  );
+};
+
 export async function generateMetadata({ params }: SolutionPageProps): Promise<Metadata> {
   const enabled = await isHomepageSectionEnabled('solutions');
   if (!enabled) return { title: 'Solutions coming soon', robots: { index: false } };
@@ -29,7 +43,6 @@ export async function generateMetadata({ params }: SolutionPageProps): Promise<M
 
   const title = solution.title ?? 'Solution';
   const description = solution.excerpt ?? undefined;
-  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   return {
     title,
@@ -38,9 +51,7 @@ export async function generateMetadata({ params }: SolutionPageProps): Promise<M
       title,
       description,
       path: `/solutions/${slug}`,
-      image:
-        getShareableImageUrl(solution.cover_image_url, projectUrl) ??
-        getShareableImageUrl(solution.architecture_image_url, projectUrl),
+      image: shareImage(slug, solution),
       article: { publishedTime: solution.published_at, modifiedTime: solution.updated_at },
     }),
   };
@@ -54,8 +65,27 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
   const solution = await getSolutionBySlug(slug);
   if (!solution) notFound();
 
+  const ids = uniqueSlugs(solution.sections.map((section) => section.title));
+  const contents = solution.sections.map((section, index) => ({ id: ids[index], text: section.title }));
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: solution.title,
+    description: solution.excerpt ?? undefined,
+    datePublished: solution.published_at ?? undefined,
+    dateModified: solution.updated_at ?? solution.published_at ?? undefined,
+    image: shareImage(slug, solution),
+    url: `${SITE_URL}/solutions/${slug}`,
+    mainEntityOfPage: `${SITE_URL}/solutions/${slug}`,
+    keywords: solution.technologies.map((technology) => technology.name),
+    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+  };
+
   return (
     <article className="proto-section pt-10">
+      {/* "<" is written as \u003c so text in a title can never close the script tag. */}
+      <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
       <div className="section-shell">
         <header className="max-w-4xl border-b border-[var(--line)] pb-10">
           <p className="proto-kicker">{solution.category ?? 'Solution Case Study'}</p>
@@ -73,6 +103,8 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
           )}
         </header>
 
+        <ContentsList label="In this case study" sections={contents} className="mt-10 max-w-4xl" />
+
         {solution.architecture_image_url && (
           <div className="mt-10 overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-3">
             <img src={solution.architecture_image_url} alt={`${solution.title} architecture`} decoding="async" className="h-auto w-full rounded-[14px]" />
@@ -80,11 +112,15 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
         )}
 
         <div className="mt-12 grid gap-12">
-          {solution.sections.map((section) => (
+          {solution.sections.map((section, index) => (
             <section key={section.id} className="grid gap-4 border-b border-[var(--line)] pb-10 md:grid-cols-[220px_1fr]">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{section.section_type}</p>
-                <h2 className="mt-2 text-xl font-semibold tracking-[-.03em] text-[var(--text)]">{section.title}</h2>
+                <h2 id={ids[index]} className="group scroll-mt-[100px] text-xl font-semibold tracking-[-.03em] text-[var(--text)]">
+                  {section.title}
+                  <a href={`#${ids[index]}`} aria-label="Link to this section" className="ml-2 text-[var(--muted-2)] opacity-0 transition hover:text-[var(--accent)] focus-visible:opacity-100 group-hover:opacity-100">
+                    #
+                  </a>
+                </h2>
               </div>
               <div className="min-w-0">
                 <SolutionSectionContent section={section} />

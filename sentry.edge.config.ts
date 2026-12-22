@@ -4,6 +4,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { isReportingEnvironment } from "@/lib/sentryEnabled";
 
 // Name fragments of headers, cookies and query parameters that carry an IP
 // address or user identity.
@@ -11,6 +12,7 @@ const PERSONAL_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
+  enabled: isReportingEnvironment(process.env.VERCEL_ENV),
 
   // Share of requests traced for performance monitoring: everything while
   // developing, one in five in production.

@@ -6,9 +6,9 @@ import { load } from './helpers/load.mjs';
 const dependency = createRequire(import.meta.url);
 const React = dependency('react');
 const { renderToStaticMarkup } = dependency('react-dom/server');
-const { slugify } = load('src/helper/slugify.ts');
+const { slugify, uniqueSlugs } = load('src/helper/slugify.ts');
 const { MarkdownContent, headingOutline } = load('src/components/ui/MarkdownContent.tsx', {
-  '@/helper/slugify': { slugify },
+  '@/helper/slugify': { slugify, uniqueSlugs },
   '@/lib/highlight': load('src/lib/highlight.ts'),
   './CopyButton': { CopyButton: () => null },
 });
@@ -131,6 +131,11 @@ test('a heading becomes a readable address', () => {
   assert.equal(slugify('Why Kubernetes?'), 'why-kubernetes');
   assert.equal(slugify('  CI/CD & GitOps: part 2  '), 'ci-cd-gitops-part-2');
   assert.equal(slugify('!!!'), 'section');
+});
+
+test('repeated titles get different addresses, even next to a title that already ends in a number', () => {
+  assert.deepEqual(uniqueSlugs(['Architecture', 'Security', 'Architecture']), ['architecture', 'security', 'architecture-2']);
+  assert.deepEqual(uniqueSlugs(['Setup 2', 'Setup', 'Setup']), ['setup-2', 'setup', 'setup-3']);
 });
 
 test('the outline lists headings as plain text with unique addresses', () => {

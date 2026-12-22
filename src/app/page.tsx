@@ -9,7 +9,7 @@ import {
   BlogSection,
   ComingSoonSection,
 } from '@/sections';
-import { getHomepage } from '@/services/homepage';
+import { getVisibleHomepage } from '@/services/homepage';
 import { THomepage } from '@/types/homepage';
 import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/site';
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const homepage = await getHomepage();
+  const homepage = await getVisibleHomepage();
 
   // Number the visible sections in the order the database gives them. The hero
   // has no number, and neither does a section that is switched off.
