@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@11.3.0",
-  "engines": {"node": ">=20"},
-  "scripts": {"dev":"next dev --turbopack","build":"next build","start":"next start","lint":"eslint .","gen-types":"supabase gen types --project-id orttqnopuvnbraztyiiw > src/types/supabase.d.ts"},
+  "engines": {"node": ">=22"},
+  "scripts": {"dev":"next dev --turbopack","build":"next build","start":"next start","lint":"eslint .","typecheck":"tsc --noEmit --incremental false","test":"node --test tests/*.test.mjs","gen-types":"supabase gen types --project-id orttqnopuvnbraztyiiw > src/types/supabase.d.ts"},
   "dependencies": {
     "@excalidraw/excalidraw":"^0.18.0",
     "@sentry/nextjs":"^10.73.0",
