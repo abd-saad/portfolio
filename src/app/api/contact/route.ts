@@ -1,21 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { captureMessage } from '@sentry/nextjs';
+import { captureException, captureMessage } from '@sentry/nextjs';
 import { EmailTemplate } from '@/components/ui/EmailTemplate';
+import { isRateLimited } from '@/lib/rateLimit';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Resend's free/testing sender works without owning a custom domain.
 // Once a domain is verified, RESEND_EMAIL_FROM can override this value.
 const RESEND_EMAIL_FROM = process.env.RESEND_EMAIL_FROM || 'Portfolio Contact <onboarding@resend.dev>';
-
-// Best-effort rate limiter: max 3 requests per IP per 10 minutes. The map lives
-// in one server instance's memory, so the limit is per instance and resets on a
-// cold start. It slows down casual abuse; it is not a hard guarantee.
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 3;
-const WINDOW_MS = 10 * 60 * 1000;
 
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
@@ -25,18 +19,6 @@ const MAX_MESSAGE_LENGTH = 5000;
 // One "@", a dotted domain, and none of the characters that could alter a
 // mailto: link or break out of an HTML attribute.
 const EMAIL_PATTERN = /^[^\s@?&"<>]+@[^\s@.?&"<>]+(\.[^\s@.?&"<>]+)+$/;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  if (entry.count >= RATE_LIMIT) return true;
-  entry.count++;
-  return false;
-}
 
 function validateFields(fields: Record<string, unknown>): string | null {
   const { name, email, company, message } = fields;
@@ -93,6 +75,7 @@ export async function POST(req: NextRequest) {
   const contactEmail = process.env.CONTACT_EMAIL;
   if (!contactEmail) {
     console.error('CONTACT_EMAIL is not configured');
+    captureException(new Error('Contact form recipient is not configured'));
     return NextResponse.json({ error: 'Contact form is not configured' }, { status: 500 });
   }
 
@@ -106,6 +89,11 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     console.error('Resend error:', error);
+    // The visitor's message was not delivered. Report a fixed message with the
+    // provider's error code only; the error itself may carry request details.
+    captureException(new Error('Contact form email could not be sent'), {
+      tags: { resend_error: typeof error.name === 'string' ? error.name : 'unknown' },
+    });
     return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
   }
 
