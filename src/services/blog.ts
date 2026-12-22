@@ -1,5 +1,7 @@
 import 'server-only';
+import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
+import { captureException } from '@sentry/nextjs';
 import { createPublicClient } from '@/lib/supabase/public';
 import type { Tables } from '@/types/supabase';
 
@@ -41,7 +43,9 @@ export const getBlogPosts = unstable_cache(
   { revalidate: 3600, tags: ['blog'] }
 );
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPostDetail | null> {
+// Throws on a database error so that a failure is never stored in the cache.
+// "No such post" is a normal result and returns null.
+async function queryBlogPostBySlug(slug: string): Promise<BlogPostDetail | null> {
   const supabase = createPublicClient();
 
   const { data: post, error: postError } = await supabase
@@ -50,14 +54,15 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPostDetail | 
     .eq('slug', slug)
     .maybeSingle();
 
-  if (postError || !post?.id) return null;
+  if (postError) throw new Error('Unable to load blog post');
+  if (!post?.id) return null;
 
   const { data: links, error: linksError } = await supabase
     .from('blog_post_categories')
     .select('blog_categories(*)')
     .eq('blog_post_id', post.id);
 
-  if (linksError) return null;
+  if (linksError) throw new Error('Unable to load blog post categories');
 
   const categories =
     links
@@ -69,3 +74,24 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPostDetail | 
     categories,
   };
 }
+
+// Cached per slug for an hour and cleared with every other blog query when the
+// `blog` tag is revalidated. A missing post is cached too: that ties the 404
+// page to the tag, so it is rebuilt as soon as the post is published.
+const getCachedBlogPostBySlug = unstable_cache(queryBlogPostBySlug, ['blog-post'], {
+  revalidate: 3600,
+  tags: ['blog'],
+});
+
+// `cache` shares one lookup between generateMetadata and the page in a request.
+// A failed lookup is reported and rethrown, so the visitor gets the error page
+// instead of a "not found" page that could then be stored for the slug.
+export const getBlogPostBySlug = cache(async (slug: string): Promise<BlogPostDetail | null> => {
+  try {
+    return await getCachedBlogPostBySlug(slug);
+  } catch {
+    const error = new Error('Unable to load blog post');
+    captureException(error);
+    throw error;
+  }
+});

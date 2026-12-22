@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { getSolutionBySlug } from '@/services';
+import { getSolutionBySlug, getSolutions } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { pageMetadata } from '@/lib/site';
@@ -8,6 +8,13 @@ import { SolutionSectionContent } from '@/components/solutions/SolutionSectionCo
 
 interface SolutionPageProps {
   params: Promise<{ slug: string }>;
+}
+
+// Published solutions are built ahead of time; a slug published later is
+// rendered on its first visit and then served from cache like the rest.
+export async function generateStaticParams() {
+  const solutions = await getSolutions();
+  return solutions.flatMap((solution) => (solution.slug ? [{ slug: solution.slug }] : []));
 }
 
 export async function generateMetadata({ params }: SolutionPageProps): Promise<Metadata> {
@@ -67,7 +74,7 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
 
         {solution.architecture_image_url && (
           <div className="mt-10 overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-3">
-            <img src={solution.architecture_image_url} alt={`${solution.title} architecture`} className="h-auto w-full rounded-[14px]" />
+            <img src={solution.architecture_image_url} alt={`${solution.title} architecture`} decoding="async" className="h-auto w-full rounded-[14px]" />
           </div>
         )}
 

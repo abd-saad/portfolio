@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getBlogPostBySlug } from '@/services';
+import { getBlogPostBySlug, getBlogPosts } from '@/services';
 import { MarkdownContent } from '@/components/ui/MarkdownContent';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
+}
+
+// Published posts are built ahead of time; a slug published later is rendered
+// on its first visit and then served from cache like the rest.
+export async function generateStaticParams() {
+  const posts = await getBlogPosts();
+  return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
 }
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
@@ -71,7 +78,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {post.cover_image_url && (
           <div className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-3">
-            <img src={post.cover_image_url} alt={post.title ?? 'Blog cover'} className="h-auto w-full rounded-[14px]" />
+            <img src={post.cover_image_url} alt={post.title ?? 'Blog cover'} decoding="async" className="h-auto w-full rounded-[14px]" />
           </div>
         )}
 
