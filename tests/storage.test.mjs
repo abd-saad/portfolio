@@ -302,3 +302,13 @@ test('image proxy forwards only image bytes and safe headers; failures stay unca
     assert.doesNotMatch(await result.text(), /private details/);
   }
 });
+
+test('link previews only use images other sites can load', () => {
+  const external = 'https://cdn.example.com/cover.png';
+  assert.equal(urls.getShareableImageUrl(external, project), external);
+  for (const value of [null, '', 'not-a-url', 'http://cdn.example.com/cover.png', 'https://user:pass@cdn.example.com/a.png',
+    `${project}/storage/v1/object/public/assets/cover.png`, `${project}/storage/v1/object/sign/assets/cover.png?token=x`,
+    `${project}/anything/else.png`, '/relative/cover.png']) {
+    assert.equal(urls.getShareableImageUrl(value, project), null, String(value));
+  }
+});

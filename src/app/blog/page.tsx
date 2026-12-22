@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getBlogPosts } from '@/services';
+import { pageMetadata } from '@/lib/site';
+
+const description = 'Technical notes and lessons on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.';
 
 export const metadata: Metadata = {
-  title: 'Blog | Abdullah Saad',
-  description: 'Technical notes and lessons on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.',
+  title: 'Blog',
+  description,
+  ...pageMetadata({ title: 'Blog', description, path: '/blog' }),
 };
 
 export default async function BlogPage() {

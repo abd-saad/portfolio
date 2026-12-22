@@ -3,10 +3,14 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSolutions } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
+import { pageMetadata } from '@/lib/site';
+
+const description = 'Architecture and infrastructure case studies focused on reliability, scalability, observability, and production trade-offs.';
 
 export const metadata: Metadata = {
-  title: 'Solutions | Abdullah Saad',
-  description: 'Architecture and infrastructure case studies focused on reliability, scalability, observability, and production trade-offs.',
+  title: 'Solutions',
+  description,
+  ...pageMetadata({ title: 'Solutions', description, path: '/solutions' }),
 };
 
 export default async function SolutionsPage() {
