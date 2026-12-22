@@ -148,7 +148,7 @@ export const ScrollButtons = () => {
       </div>
 
       {downloadError && (
-        <p role="alert" className="max-w-72 rounded-[10px] border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400">
+        <p role="alert" className="max-w-72 rounded-[10px] border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
           {downloadError}
         </p>
       )}

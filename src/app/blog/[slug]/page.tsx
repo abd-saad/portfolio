@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBlogPostBySlug, getBlogPosts } from '@/services';
-import { MarkdownContent } from '@/components/ui/MarkdownContent';
+import { MarkdownContent, headingOutline } from '@/components/ui/MarkdownContent';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { readingTime } from '@/helper/readingTime';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
@@ -16,6 +17,11 @@ export async function generateStaticParams() {
   const posts = await getBlogPosts();
   return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
 }
+
+// The cover image when the article has one that other sites can load, otherwise
+// a card with the article's title, drawn by ./og-image/route.tsx.
+const shareImage = (slug: string, coverImageUrl: string | null) =>
+  getShareableImageUrl(coverImageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? `${SITE_URL}/blog/${slug}/og-image`;
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -34,7 +40,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       title,
       description,
       path: `/blog/${slug}`,
-      image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL),
+      image: shareImage(slug, post.cover_image_url),
       article: { publishedTime: post.published_at, modifiedTime: post.updated_at },
     }),
   };
@@ -45,6 +51,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
 
+  // A contents list is shown once an article has at least this many sections.
+  const sections = headingOutline(post.content).filter((heading) => heading.level === 2);
+  const showContents = sections.length >= 3;
+
+  // The list is newest first, so the entry before this one is the newer article.
+  const posts = (await getBlogPosts()).filter((item) => item.slug);
+  const position = posts.findIndex((item) => item.slug === slug);
+  const newer = position > 0 ? posts[position - 1] : null;
+  const older = position !== -1 && position < posts.length - 1 ? posts[position + 1] : null;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -52,7 +68,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     description: post.meta_description ?? post.excerpt ?? undefined,
     datePublished: post.published_at ?? undefined,
     dateModified: post.updated_at ?? post.published_at ?? undefined,
-    image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? undefined,
+    image: shareImage(slug, post.cover_image_url),
     url: `${SITE_URL}/blog/${slug}`,
     mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
     author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
@@ -66,7 +82,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <header className="mx-auto max-w-4xl border-b border-[var(--line)] pb-10">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">
             {post.categories.map((category) => (
-              <span key={category.id}>{category.name}</span>
+              <Link key={category.id} href={`/blog/category/${category.slug}`} className="hover:text-[var(--accent)]">{category.name}</Link>
             ))}
             {post.published_at && (
               <span>{new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -85,9 +101,41 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         )}
 
         <div className="mx-auto mt-12 max-w-3xl">
-          <MarkdownContent content={post.content} />
+          {showContents && (
+            <nav aria-label="Contents" className="mb-10 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">In this article</p>
+              <ol className="mt-3 grid list-none gap-2 p-0 text-sm">
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`} className="text-[var(--muted)] hover:text-[var(--accent)]">{section.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          <MarkdownContent content={post.content} headingAnchors />
+
+          {(newer || older) && (
+            <nav aria-label="More articles" className="mt-14 grid gap-3.5 border-t border-[var(--line)] pt-8 sm:grid-cols-2">
+              {older ? <AdjacentArticle label="← Older" slug={older.slug} title={older.title} /> : <span />}
+              {newer && <AdjacentArticle label="Newer →" slug={newer.slug} title={newer.title} alignEnd />}
+            </nav>
+          )}
         </div>
       </div>
     </article>
+  );
+}
+
+function AdjacentArticle({ label, slug, title, alignEnd = false }: { label: string; slug: string | null; title: string | null; alignEnd?: boolean }) {
+  return (
+    <Link
+      href={`/blog/${slug}`}
+      className={`rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-5 transition hover:border-[var(--line-strong)] ${alignEnd ? 'sm:text-right' : ''}`}
+    >
+      <span className="block text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">{label}</span>
+      <span className="mt-2 block text-sm font-semibold text-[var(--text)]">{title}</span>
+    </Link>
   );
 }

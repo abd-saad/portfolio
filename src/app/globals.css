@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
+  /* Text colours are chosen to reach a contrast of 4.5:1 on every surface. */
   --bg: #080b10;
   --surface: #0d1219;
   --surface-2: #111821;
   --surface-3: #17212d;
   --text: #f2f6f8;
   --muted: #9aa8b8;
-  --muted-2: #6f7c8d;
+  --muted-2: #7d8a9b;
   --line: rgba(255,255,255,.08);
   --line-strong: rgba(255,255,255,.13);
   --accent: #79f2c0;
   --accent-2: #8cc8ff;
   --accent-soft: rgba(121,242,192,.10);
+  --danger: #f87171;
+  --code-keyword: #8cc8ff;
+  --code-string: #79f2c0;
+  --code-number: #f0b87a;
+  --code-title: #d2a8ff;
   --shadow: 0 24px 80px rgba(0,0,0,.34);
   --max: 1180px;
 }
@@ -28,12 +30,17 @@ html[data-theme="light"] {
   --surface-3: #e9efee;
   --text: #111821;
   --muted: #5f6c79;
-  --muted-2: #7f8a95;
+  --muted-2: #626d78;
   --line: rgba(17,24,33,.08);
   --line-strong: rgba(17,24,33,.13);
-  --accent: #0a9a68;
+  --accent: #077a52;
   --accent-2: #2d83cf;
   --accent-soft: rgba(20,154,111,.09);
+  --danger: #c81e1e;
+  --code-keyword: #1d5fa8;
+  --code-string: #077a52;
+  --code-number: #9a4a00;
+  --code-title: #6f42c1;
   --shadow: 0 24px 80px rgba(28,40,50,.12);
 }
 
@@ -87,6 +94,16 @@ section { scroll-margin-top: 90px; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 999px; }
+
+/* Colours for highlighted code, applied to the spans highlight.js produces. */
+.code-colors .hljs-comment, .code-colors .hljs-quote { color: var(--muted-2); font-style: italic; }
+.code-colors .hljs-keyword, .code-colors .hljs-selector-tag, .code-colors .hljs-literal, .code-colors .hljs-built_in, .code-colors .hljs-type { color: var(--code-keyword); }
+.code-colors .hljs-string, .code-colors .hljs-regexp, .code-colors .hljs-addition { color: var(--code-string); }
+.code-colors .hljs-number, .code-colors .hljs-symbol, .code-colors .hljs-bullet, .code-colors .hljs-meta, .code-colors .hljs-variable, .code-colors .hljs-template-variable { color: var(--code-number); }
+.code-colors .hljs-title, .code-colors .hljs-section, .code-colors .hljs-attr, .code-colors .hljs-attribute, .code-colors .hljs-name, .code-colors .hljs-tag { color: var(--code-title); }
+.code-colors .hljs-deletion { color: var(--danger); }
+.code-colors .hljs-emphasis { font-style: italic; }
+.code-colors .hljs-strong { font-weight: 700; }
 
 .section-shell { width: min(calc(100% - 40px), var(--max)); margin-inline: auto; }
 .proto-section { padding: 92px 0; }

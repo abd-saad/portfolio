@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import { load } from './helpers/load.mjs';
+
+const React = createRequire(import.meta.url)('react');
 
 // A stand-in database: every query on a table resolves to that table's result.
 function client(results) {
@@ -174,11 +177,12 @@ test('list queries return their rows and keep their cache tags', async () => {
   ]);
 });
 
-function blogPage(post) {
+function blogPage(post, { others = [], outline = [] } = {}) {
   return load('src/app/blog/[slug]/page.tsx', {
     'next/navigation': { notFound: () => { throw new Error('NOT_FOUND'); } },
-    '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [post, { slug: null }] : []) },
-    '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content },
+    '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [...others.slice(0, 1), post, { slug: null }, ...others.slice(1)] : []) },
+    'next/link': ({ href, children }) => React.createElement('a', { href }, children),
+    '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content, headingOutline: () => outline },
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
     '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
@@ -209,7 +213,8 @@ test('blog article metadata has a canonical URL, article card and its own image'
 
   const custom = await blogPage({ ...post, meta_title: 'Custom title', cover_image_url: null }).generateMetadata({ params });
   assert.deepEqual(custom.title, { absolute: 'Custom title' });
-  assert.equal(custom.openGraph.images[0].url, '/og-image');
+  // Without a cover image the article gets a card with its own title.
+  assert.equal(custom.openGraph.images[0].url, 'https://abd-saad.vercel.app/blog/hello/og-image');
 
   const missing = await blogPage(null).generateMetadata({ params });
   assert.deepEqual(missing.robots, { index: false });
@@ -227,4 +232,58 @@ test('blog article structured data stays valid JSON even with markup in the titl
   // Exactly one script element: the title did not open or close another.
   assert.equal(html.match(/<script/g).length, 1);
   await assert.rejects(blogPage(null).default({ params }), /NOT_FOUND/);
+});
+
+test('an article links to its newer and older neighbours and lists its sections', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const others = [{ slug: 'newer-one', title: 'Newer one' }, { slug: 'older-one', title: 'Older one' }];
+  const outline = ['One', 'Two', 'Three'].map((text) => ({ level: 2, text, id: text.toLowerCase() }));
+  const html = renderToStaticMarkup(await blogPage(post, { others, outline }).default({ params }));
+
+  assert.match(html, /<nav aria-label="Contents"[\s\S]*href="#one"[\s\S]*href="#three"/);
+  assert.match(html, /href="\/blog\/newer-one"[^>]*>.*Newer/);
+  // The entry without an address is skipped, so the older link is the next real one.
+  assert.match(html, /href="\/blog\/older-one"[^>]*>.*Older/);
+
+  const short = renderToStaticMarkup(await blogPage(post, { outline: outline.slice(0, 2) }).default({ params }));
+  assert.doesNotMatch(short, /aria-label="Contents"/);
+  assert.doesNotMatch(short, /aria-label="More articles"/);
+});
+
+test('the blog index pairs articles with categories and counts the categories in use', async () => {
+  const cloud = { id: 'c1', name: 'Cloud', slug: 'cloud' };
+  const sre = { id: 'c2', name: 'SRE', slug: 'sre' };
+  const blog = service('src/services/blog.ts', {
+    published_blog_posts: ok([{ id: 'p1', slug: 'one' }, { id: 'p2', slug: 'two' }, { id: 'p3', slug: 'three' }]),
+    blog_post_categories: ok([
+      { blog_post_id: 'p1', blog_categories: sre },
+      { blog_post_id: 'p1', blog_categories: cloud },
+      { blog_post_id: 'p2', blog_categories: cloud },
+      // A link to an unpublished article and one with no category are ignored.
+      { blog_post_id: 'draft', blog_categories: { id: 'c3', name: 'Drafts', slug: 'drafts' } },
+      { blog_post_id: 'p3', blog_categories: null },
+    ]),
+  });
+
+  const index = await blog.api.getBlogIndex();
+  assert.deepEqual(index.posts.map((post) => [post.slug, post.categories.map((category) => category.slug)]), [
+    ['one', ['sre', 'cloud']],
+    ['two', ['cloud']],
+    ['three', []],
+  ]);
+  assert.deepEqual(index.categories, [{ ...cloud, count: 2 }, { ...sre, count: 1 }]);
+});
+
+test('when categories cannot be loaded the articles are still listed', async () => {
+  const captures = [];
+  const blog = service('src/services/blog.ts', {
+    published_blog_posts: ok([{ id: 'p1', slug: 'one' }]),
+    blog_post_categories: failed,
+  }, captures);
+
+  const index = await blog.api.getBlogIndex();
+  assert.deepEqual(index.posts, [{ id: 'p1', slug: 'one', categories: [] }]);
+  assert.deepEqual(index.categories, []);
+  assert.equal(captures.length, 1);
+  assert.equal(captures[0].message, 'Unable to load blog categories');
 });
