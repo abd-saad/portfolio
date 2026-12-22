@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getSolutionBySlug } from '@/services';
 import { isHomepageSectionEnabled } from '@/services/homepage';
+import { getShareableImageUrl } from '@/helper/storageUrl';
+import { pageMetadata } from '@/lib/site';
 import { SolutionSectionContent } from '@/components/solutions/SolutionSectionContent';
 
 interface SolutionPageProps {
@@ -10,16 +12,29 @@ interface SolutionPageProps {
 
 export async function generateMetadata({ params }: SolutionPageProps): Promise<Metadata> {
   const enabled = await isHomepageSectionEnabled('solutions');
-  if (!enabled) return { title: 'Solutions coming soon | Abdullah Saad' };
+  if (!enabled) return { title: 'Solutions coming soon', robots: { index: false } };
 
   const { slug } = await params;
   const solution = await getSolutionBySlug(slug);
 
-  if (!solution) return { title: 'Solution not found | Abdullah Saad' };
+  if (!solution) return { title: 'Solution not found', robots: { index: false } };
+
+  const title = solution.title ?? 'Solution';
+  const description = solution.excerpt ?? undefined;
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   return {
-    title: `${solution.title} | Abdullah Saad`,
-    description: solution.excerpt ?? undefined,
+    title,
+    description,
+    ...pageMetadata({
+      title,
+      description,
+      path: `/solutions/${slug}`,
+      image:
+        getShareableImageUrl(solution.cover_image_url, projectUrl) ??
+        getShareableImageUrl(solution.architecture_image_url, projectUrl),
+      article: { publishedTime: solution.published_at, modifiedTime: solution.updated_at },
+    }),
   };
 }
 

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getBlogPostBySlug } from '@/services';
 import { MarkdownContent } from '@/components/ui/MarkdownContent';
+import { getShareableImageUrl } from '@/helper/storageUrl';
+import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -11,11 +13,22 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
 
-  if (!post) return { title: 'Article not found | Abdullah Saad' };
+  if (!post) return { title: 'Article not found', robots: { index: false } };
+
+  const title = post.meta_title ?? post.title ?? 'Article';
+  const description = post.meta_description ?? post.excerpt ?? undefined;
 
   return {
-    title: post.meta_title ?? `${post.title} | Abdullah Saad`,
-    description: post.meta_description ?? post.excerpt ?? undefined,
+    // A custom meta title is used exactly as written, without the site suffix.
+    title: post.meta_title ? { absolute: post.meta_title } : title,
+    description,
+    ...pageMetadata({
+      title,
+      description,
+      path: `/blog/${slug}`,
+      image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL),
+      article: { publishedTime: post.published_at, modifiedTime: post.updated_at },
+    }),
   };
 }
 
@@ -24,8 +37,23 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.meta_description ?? post.excerpt ?? undefined,
+    datePublished: post.published_at ?? undefined,
+    dateModified: post.updated_at ?? post.published_at ?? undefined,
+    image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? undefined,
+    url: `${SITE_URL}/blog/${slug}`,
+    mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
+    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+  };
+
   return (
     <article className="proto-section pt-10">
+      {/* "<" is written as \u003c so text in a title can never close the script tag. */}
+      <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
       <div className="section-shell">
         <header className="mx-auto max-w-4xl border-b border-[var(--line)] pb-10">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">
