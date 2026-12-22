@@ -11,9 +11,6 @@ const PERSONAL_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
-
   // Share of requests traced for performance monitoring: everything while
   // developing, one in five in production.
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.2 : 1,
@@ -40,5 +37,18 @@ Sentry.init({
     frameContextLines: 7,
   },
 });
+
+// Session Replay is a large part of the SDK and only records after an error,
+// so it is downloaded once the browser is idle instead of with the page. An
+// error in the first moments of a visit is still reported, without a replay.
+const addReplay = () => {
+  import('@/lib/sentryReplay')
+    .then(({ replayIntegration }) => Sentry.addIntegration(replayIntegration()))
+    .catch(() => {
+      // Without Replay the rest of error reporting keeps working.
+    });
+};
+if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(addReplay, { timeout: 5000 });
+else setTimeout(addReplay, 2000);
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
