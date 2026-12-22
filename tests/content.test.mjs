@@ -213,7 +213,8 @@ test('blog article metadata has a canonical URL, article card and its own image'
 
   const custom = await blogPage({ ...post, meta_title: 'Custom title', cover_image_url: null }).generateMetadata({ params });
   assert.deepEqual(custom.title, { absolute: 'Custom title' });
-  assert.equal(custom.openGraph.images[0].url, '/og-image');
+  // Without a cover image the article gets a card with its own title.
+  assert.equal(custom.openGraph.images[0].url, 'https://abd-saad.vercel.app/blog/hello/og-image');
 
   const missing = await blogPage(null).generateMetadata({ params });
   assert.deepEqual(missing.robots, { index: false });

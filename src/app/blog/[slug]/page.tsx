@@ -18,6 +18,11 @@ export async function generateStaticParams() {
   return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
 }
 
+// The cover image when the article has one that other sites can load, otherwise
+// a card with the article's title, drawn by ./og-image/route.tsx.
+const shareImage = (slug: string, coverImageUrl: string | null) =>
+  getShareableImageUrl(coverImageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? `${SITE_URL}/blog/${slug}/og-image`;
+
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
@@ -35,7 +40,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       title,
       description,
       path: `/blog/${slug}`,
-      image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL),
+      image: shareImage(slug, post.cover_image_url),
       article: { publishedTime: post.published_at, modifiedTime: post.updated_at },
     }),
   };
@@ -63,7 +68,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     description: post.meta_description ?? post.excerpt ?? undefined,
     datePublished: post.published_at ?? undefined,
     dateModified: post.updated_at ?? post.published_at ?? undefined,
-    image: getShareableImageUrl(post.cover_image_url, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? undefined,
+    image: shareImage(slug, post.cover_image_url),
     url: `${SITE_URL}/blog/${slug}`,
     mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
     author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
