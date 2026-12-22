@@ -175,7 +175,8 @@ test('cached section markup uses stable image routes and preserves external badg
   assert.equal(images.length, 2);
   assert.equal(images[0].src, '/api/certifications/1/badge');
   assert.equal(images[0].unoptimized, undefined);
-  assert.equal(images[0].sizes, '42px');
+  // A fixed-size image without `sizes` gets a 1x/2x list instead of every width.
+  assert.equal(images[0].sizes, undefined);
   assert.equal(images[1].src, 'https://images.credly.com/b.png');
   assert.equal(images[1].unoptimized, undefined);
   assert.doesNotMatch(html, /token=|expired|object\/public/);
