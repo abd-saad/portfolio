@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portfolio
 
-## Getting Started
+Personal portfolio of Abdullah Saad, live at <https://abd-saad.vercel.app>.
 
-First, run the development server:
+Built with Next.js (App Router), React, Tailwind CSS and TypeScript. Content lives in Supabase and is edited there, not in this repository. Resend delivers contact-form messages, Sentry collects errors, and Vercel hosts the site.
+
+## What is in the site
+
+- **Homepage** made of sections (hero, skills, experience, projects, solutions, certifications, blog, contact). Each section can be switched on or off in the `home_sections` table; a section that is off shows a "coming soon" block.
+- **Blog** at `/blog` and `/blog/[slug]`, written in Markdown.
+- **Solutions** (case studies) at `/solutions` and `/solutions/[slug]`, built from Markdown, image, Excalidraw and Draw.io blocks.
+- **Contact form** that emails the site owner.
+- **Private files** (résumé, certification badges) served through short-lived signed links. See [docs/storage.md](docs/storage.md).
+
+## Getting started
+
+Requires Node.js 22 or later and pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create `.env.local` in the project root. The app refuses to start if any required variable is missing (`src/lib/env.ts`).
 
-## Learn More
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public key for reading published content |
+| `SUPABASE_SECRET_KEY` | yes | Server-only key for signing Storage links. Never expose it to the browser |
+| `CONTACT_EMAIL` | yes | Address that receives contact-form messages |
+| `RESEND_API_KEY` | yes | Resend key used to send those messages |
+| `SENTRY_DSN` | yes | Sentry project DSN |
+| `SENTRY_AUTH_TOKEN` | yes | Lets the build upload source maps to Sentry |
+| `RESEND_EMAIL_FROM` | no | Sender address, once a domain is verified in Resend |
+| `NEXT_PUBLIC_SENTRY_DSN` | no | DSN for the browser; defaults to `SENTRY_DSN` |
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Build for production |
+| `pnpm start` | Serve the production build |
+| `pnpm lint` | Run ESLint |
+| `pnpm typecheck` | Check types with TypeScript |
+| `pnpm test` | Run the tests (no database or secrets needed) |
+| `pnpm gen-types` | Regenerate `src/types/supabase.d.ts` from the Supabase schema |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How content updates reach the site
 
-## Deploy on Vercel
+Pages are cached for up to an hour. When a row changes in Supabase, a database trigger records which part of the site is affected and calls `/api/revalidate`, which clears that part of the cache so the change appears right away. The triggers are defined in `supabase/migrations/`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project layout
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app/         Pages, API routes, sitemap and robots
+src/sections/    Homepage sections
+src/components/  Shared UI
+src/services/    Server-only Supabase queries
+src/lib/         Supabase clients, site constants, env validation
+src/helper/      Small pure helpers
+tests/           Node test runner tests
+supabase/        Database migrations
+docs/            Further documentation
+```
