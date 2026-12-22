@@ -12,6 +12,20 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # These majors cannot be installed yet. Remove an entry once the packages
+    # named beside it accept the new version.
+    ignore:
+      # eslint-plugin-react, eslint-plugin-import and eslint-plugin-jsx-a11y
+      # (all used by eslint-config-next) accept ESLint 9 at most.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # eslint-config-next and typescript-eslint accept TypeScript below 6.1,
+      # and tests/helpers/load.mjs uses an API that TypeScript 7 does not have.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # Kept on the same major as the Node.js version the site runs on.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /

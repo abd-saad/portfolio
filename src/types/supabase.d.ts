@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -21,6 +21,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -40,6 +41,7 @@ export type Database = {
           blog_post_id: string
           category_id: string
         }
+        ComputedFields: never
         Insert: {
           blog_post_id: string
           category_id: string
@@ -88,6 +90,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           cover_image_url?: string | null
@@ -126,6 +129,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           cache_tag: string
           created_at?: string
@@ -150,6 +154,7 @@ export type Database = {
           valid_from: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_image_url?: string | null
           credential_id?: string | null
@@ -187,6 +192,7 @@ export type Database = {
           title: string
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           achievements?: Json | null
           company: string
@@ -222,6 +228,7 @@ export type Database = {
           subtitle: string | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean | null
           id?: number
@@ -251,6 +258,7 @@ export type Database = {
           technologies: Json | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           demo?: string | null
           description?: string | null
@@ -279,6 +287,7 @@ export type Database = {
           title: string | null
           type: Database["public"]["Enums"]["skills_type"] | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           title?: string | null
@@ -299,6 +308,7 @@ export type Database = {
           level: Database["public"]["Enums"]["level"] | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: number | null
           enabled?: boolean | null
@@ -331,6 +341,7 @@ export type Database = {
           id: string
           label: Database["public"]["Enums"]["social_label"]
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           href: string
@@ -351,7 +362,7 @@ export type Database = {
         Row: {
           content: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           section_type: string
@@ -359,10 +370,11 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           section_type?: string
@@ -373,7 +385,7 @@ export type Database = {
         Update: {
           content?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           section_type?: string
@@ -403,6 +415,7 @@ export type Database = {
           solution_id: string
           technology_id: string
         }
+        ComputedFields: never
         Insert: {
           solution_id: string
           technology_id: string
@@ -452,6 +465,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           architecture_image_url?: string | null
           category?: string | null
@@ -495,6 +509,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -530,6 +545,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           cover_image_url?: string | null
@@ -576,6 +592,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           architecture_image_url?: string | null
           category?: string | null
@@ -610,7 +627,60 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      reorder_home_sections: { Args: { p_ids: number[] }; Returns: undefined }
+      reorder_solution_sections: {
+        Args: { p_section_ids: string[]; p_solution_id: string }
+        Returns: undefined
+      }
+      save_blog_post_with_categories: {
+        Args: { p_category_ids: string[]; p_id: string; p_post: Json }
+        Returns: {
+          content: string
+          cover_image_url: string | null
+          created_at: string
+          excerpt: string | null
+          featured: boolean
+          id: string
+          meta_description: string | null
+          meta_title: string | null
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "blog_posts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_solution_with_technologies: {
+        Args: { p_id: string; p_solution: Json; p_technology_ids: string[] }
+        Returns: {
+          architecture_image_url: string | null
+          category: string | null
+          cover_image_url: string | null
+          created_at: string
+          demo_url: string | null
+          excerpt: string | null
+          featured: boolean
+          github_url: string | null
+          id: string
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "solutions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       level: "beginner" | "intermediate" | "advanced"
