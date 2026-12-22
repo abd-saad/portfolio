@@ -43,19 +43,17 @@ const jsonLd = {
     'https://linkedin.com/in/abdullah-saad-93a0181b3',
   ],
 }
+// Runs before the page is drawn: a saved choice wins, then the system setting,
+// then dark.
 const themeScript = `
 (function() {
+  var theme = 'dark';
   try {
-    const savedTheme = localStorage.getItem('theme');
-    const theme =
-      savedTheme === 'light' || savedTheme === 'dark'
-        ? savedTheme
-        : 'dark';
-
-    document.documentElement.dataset.theme = theme;
-  } catch (_) {
-    document.documentElement.dataset.theme = 'dark';
-  }
+    var saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') theme = saved;
+    else if (window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
+  } catch (_) {}
+  document.documentElement.dataset.theme = theme;
 })();
 `;
 
@@ -73,7 +71,9 @@ export default async function RootLayout({
     }));
 
   return (
-    <html lang="en" data-theme="dark" data-scroll-behavior="smooth">
+    // data-theme is set by the script below, not here: an attribute written by
+    // React would be reset to the server's value when the page loads.
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script type="application/ld+json">
           {JSON.stringify(jsonLd)}
