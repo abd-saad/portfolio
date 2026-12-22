@@ -5,18 +5,20 @@
 @tailwind utilities;
 
 :root {
+  /* Text colours are chosen to reach a contrast of 4.5:1 on every surface. */
   --bg: #080b10;
   --surface: #0d1219;
   --surface-2: #111821;
   --surface-3: #17212d;
   --text: #f2f6f8;
   --muted: #9aa8b8;
-  --muted-2: #6f7c8d;
+  --muted-2: #7d8a9b;
   --line: rgba(255,255,255,.08);
   --line-strong: rgba(255,255,255,.13);
   --accent: #79f2c0;
   --accent-2: #8cc8ff;
   --accent-soft: rgba(121,242,192,.10);
+  --danger: #f87171;
   --shadow: 0 24px 80px rgba(0,0,0,.34);
   --max: 1180px;
 }
@@ -28,12 +30,13 @@ html[data-theme="light"] {
   --surface-3: #e9efee;
   --text: #111821;
   --muted: #5f6c79;
-  --muted-2: #7f8a95;
+  --muted-2: #626d78;
   --line: rgba(17,24,33,.08);
   --line-strong: rgba(17,24,33,.13);
-  --accent: #0a9a68;
+  --accent: #077a52;
   --accent-2: #2d83cf;
   --accent-soft: rgba(20,154,111,.09);
+  --danger: #c81e1e;
   --shadow: 0 24px 80px rgba(28,40,50,.12);
 }
 

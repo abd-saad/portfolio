@@ -96,7 +96,7 @@ export const ContactForm: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="flex items-start gap-3 rounded-[13px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400" role="alert">
+        <div className="flex items-start gap-3 rounded-[13px] border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-3 text-sm text-[var(--danger)]" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
