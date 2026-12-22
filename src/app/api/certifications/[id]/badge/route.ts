@@ -3,8 +3,6 @@ import { parseStorageObjectUrl } from '@/helper/storageUrl';
 import { signStorageAsset, StorageAssetError } from '@/services/storage';
 import { storageErrorResponse, storageImageResponse } from '@/lib/storageResponse';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;

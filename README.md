@@ -53,7 +53,7 @@ Create `.env.local` in the project root. The app refuses to start if any require
 
 ## How content updates reach the site
 
-Pages are cached for up to an hour. When a row changes in Supabase, a database trigger records which part of the site is affected and calls `/api/revalidate`, which clears that part of the cache so the change appears right away. The triggers are defined in `supabase/migrations/`.
+Pages are built ahead of time and cached for up to an hour (Next.js Cache Components; the database queries in `src/services/` are cached with `unstable_cache`, which keeps its entries across deployments). When a row changes in Supabase, a database trigger records which part of the site is affected and calls `/api/revalidate`, which clears that part of the cache so the change appears right away. The triggers are defined in `supabase/migrations/`.
 
 ## Project layout
 

@@ -8,11 +8,6 @@ const FEED_DESCRIPTION =
 // XML reserves the same five characters as HTML, so the HTML escaper is safe here.
 const text = (value: string) => escapeHtml(value);
 
-// Built once and served from cache like the sitemap, instead of running on
-// every request. It is rebuilt hourly and whenever the `blog` tag is cleared.
-export const dynamic = 'force-static';
-export const revalidate = 3600;
-
 // The RSS feed of published articles, newest first. It reads the same cached
 // list as the blog page, so publishing a post updates both together.
 export async function GET() {

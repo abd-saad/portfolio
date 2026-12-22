@@ -2,8 +2,6 @@ import { getResumeUrl } from "@/services/resume";
 import { NextResponse } from "next/server";
 import { storageErrorResponse, storageHeaders } from '@/lib/storageResponse';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(request: Request) {
   try {
     const mode = new URL(request.url).searchParams.get('mode') ?? 'download';

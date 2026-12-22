@@ -6,6 +6,7 @@ import { MarkdownContent, headingOutline } from '@/components/ui/MarkdownContent
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { readingTime } from '@/helper/readingTime';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
+import { slugParams } from '@/lib/staticParams';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -15,7 +16,7 @@ interface BlogPostPageProps {
 // on its first visit and then served from cache like the rest.
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
+  return slugParams(posts.map((post) => post.slug));
 }
 
 // The cover image when the article has one that other sites can load, otherwise
