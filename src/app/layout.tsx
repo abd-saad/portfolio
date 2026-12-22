@@ -5,7 +5,8 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import { Inter } from 'next/font/google'
 import './globals.css'
-import { Header, Footer } from '@/components/shared'
+import { Header } from '@/components/shared'
+import { Footer } from '@/components/shared/Footer'
 import { getHomepage } from '@/services/homepage'
 import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
 import { Analytics } from "@vercel/analytics/next"
@@ -91,7 +92,7 @@ export default async function RootLayout({
         <main id="main" className="min-h-screen">
           {children}
         </main>
-        <Footer sections={navSections} />
+        <Footer />
         <SpeedInsights />
         <Analytics />
       </body>

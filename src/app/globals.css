@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
   /* Text colours are chosen to reach a contrast of 4.5:1 on every surface. */
   --bg: #080b10;
