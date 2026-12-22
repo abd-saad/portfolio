@@ -1,5 +1,5 @@
 import React, { Fragment, type ReactNode } from 'react';
-import { slugify } from '@/helper/slugify';
+import { uniqueSlugs } from '@/helper/slugify';
 import { highlightCode } from '@/lib/highlight';
 import { CopyButton } from './CopyButton';
 
@@ -348,15 +348,11 @@ function plainText(markdown: string): string {
 }
 
 function outlineOf(blocks: Block[]): OutlineEntry[] {
-  const used = new Map<string, number>();
-  return blocks.flatMap((block) => {
-    if (block.type !== 'heading') return [];
-    const text = plainText(block.text);
-    const base = slugify(text);
-    const count = (used.get(base) ?? 0) + 1;
-    used.set(base, count);
-    return [{ level: block.level, text, id: count === 1 ? base : `${base}-${count}` }];
-  });
+  const headings = blocks.flatMap((block) =>
+    block.type === 'heading' ? [{ level: block.level, text: plainText(block.text) }] : [],
+  );
+  const ids = uniqueSlugs(headings.map((heading) => heading.text));
+  return headings.map((heading, index) => ({ ...heading, id: ids[index] }));
 }
 
 /**

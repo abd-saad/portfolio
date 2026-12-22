@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBlogPostBySlug, getBlogPosts } from '@/services';
 import { MarkdownContent, headingOutline } from '@/components/ui/MarkdownContent';
+import { ContentsList } from '@/components/ui/ContentsList';
 import { getShareableImageUrl } from '@/helper/storageUrl';
 import { readingTime } from '@/helper/readingTime';
 import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
@@ -52,9 +53,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
 
-  // A contents list is shown once an article has at least this many sections.
   const sections = headingOutline(post.content).filter((heading) => heading.level === 2);
-  const showContents = sections.length >= 3;
 
   // The list is newest first, so the entry before this one is the newer article.
   const posts = (await getBlogPosts()).filter((item) => item.slug);
@@ -102,18 +101,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         )}
 
         <div className="mx-auto mt-12 max-w-3xl">
-          {showContents && (
-            <nav aria-label="Contents" className="mb-10 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-5">
-              <p className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">In this article</p>
-              <ol className="mt-3 grid list-none gap-2 p-0 text-sm">
-                {sections.map((section) => (
-                  <li key={section.id}>
-                    <a href={`#${section.id}`} className="text-[var(--muted)] hover:text-[var(--accent)]">{section.text}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
+          <ContentsList label="In this article" sections={sections} className="mb-10" />
 
           <MarkdownContent content={post.content} headingAnchors />
 

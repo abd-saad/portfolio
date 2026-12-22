@@ -12,6 +12,7 @@ const eslintConfig = [
     // only loads from hosts listed in next.config.ts, so it cannot be used here.
     files: [
       'src/components/ui/MarkdownContent.tsx',
+      'src/components/solutions/DiagramFigure.tsx',
       'src/components/solutions/SolutionSectionContent.tsx',
       'src/app/blog/[[]slug]/page.tsx',
       'src/app/solutions/[[]slug]/page.tsx',

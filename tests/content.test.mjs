@@ -183,6 +183,7 @@ function blogPage(post, { others = [], outline = [] } = {}) {
     '@/services': { getBlogPostBySlug: async () => post, getBlogPosts: async () => (post ? [...others.slice(0, 1), post, { slug: null }, ...others.slice(1)] : []) },
     'next/link': ({ href, children }) => React.createElement('a', { href }, children),
     '@/components/ui/MarkdownContent': { MarkdownContent: ({ content }) => content, headingOutline: () => outline },
+    '@/components/ui/ContentsList': load('src/components/ui/ContentsList.tsx'),
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
     '@/helper/readingTime': load('src/helper/readingTime.ts'),
     '@/lib/site': load('src/lib/site.ts'),
