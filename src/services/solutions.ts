@@ -17,26 +17,6 @@ export type SolutionDetail = PublishedSolution & {
 
 // The list queries throw on a database error so that an empty list is never
 // stored in the cache; the exported functions fall back per request instead.
-const getCachedFeaturedSolutions = unstable_cache(
-  async (limit: number): Promise<PublishedSolution[]> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from('published_solutions')
-      .select('*')
-      .eq('featured', true)
-      .order('published_at', { ascending: false })
-      .limit(limit);
-
-    if (error) throw new Error('Unable to load featured solutions');
-    return data ?? [];
-  },
-  ['featured-solutions'],
-  { revalidate: 3600, tags: ['solutions'] }
-);
-
-export const getFeaturedSolutions = (limit = 3) =>
-  listOrEmpty(() => getCachedFeaturedSolutions(limit), 'Unable to load featured solutions');
-
 const getCachedSolutions = unstable_cache(
   async (): Promise<PublishedSolution[]> => {
     const supabase = createPublicClient();

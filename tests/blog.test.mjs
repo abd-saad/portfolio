@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './helpers/load.mjs';
+import { writingService } from './helpers/writing.mjs';
 
 test('reading time rounds up at 200 words a minute and is never below one', () => {
   const { readingTime } = load('src/helper/readingTime.ts');
@@ -13,9 +14,9 @@ test('reading time rounds up at 200 words a minute and is never below one', () =
   assert.equal(readingTime(words(300).replaceAll(' ', '\n\n')), 2);
 });
 
-async function feed(posts) {
+async function feed(posts, solutions = []) {
   const route = load('src/app/blog/feed.xml/route.ts', {
-    '@/services': { getBlogPosts: async () => posts },
+    '@/services/writing': writingService({ solutions, posts: posts.map(post => ({ categories: [], ...post })) }),
     '@/helper/escapeHtml': load('src/helper/escapeHtml.ts'),
     '@/lib/site': load('src/lib/site.ts'),
   });
@@ -45,6 +46,12 @@ test('feed lists published posts as RSS items with escaped text', async () => {
   assert.doesNotMatch(undated, /<pubDate>|<description>/);
   // No raw markup from a title survives outside the feed's own tags.
   assert.doesNotMatch(xml, /<b>/);
+});
+
+test('the feed also carries case studies, at their own address', async () => {
+  const { xml } = await feed([], [{ slug: 'platform', title: 'Platform', published_at: '2026-01-02T00:00:00Z' }]);
+  assert.match(xml, /<guid isPermaLink="true">https:\/\/abd-saad\.vercel\.app\/solutions\/platform<\/guid>/);
+  assert.match(xml, /<title>Abdullah Saad \| Writing<\/title>\n    <link>https:\/\/abd-saad\.vercel\.app\/writing<\/link>/);
 });
 
 test('an empty blog still produces a valid, empty channel', async () => {

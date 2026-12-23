@@ -4,8 +4,7 @@ import { HeroSection } from './HeroSection';
 import { ExperienceSection } from './ExperienceSection';
 import { ProjectSection } from './ProjectSection';
 import { CertificationSection } from './CertificationSection';
-import { SolutionsSection } from './SolutionsSection';
-import { BlogSection } from './BlogSection';
+import { WritingSection } from './WritingSection';
 import { ComingSoonSection } from './ComingSoonSection';
 
 export {
@@ -15,7 +14,6 @@ export {
   ExperienceSection,
   ProjectSection,
   CertificationSection,
-  SolutionsSection,
-  BlogSection,
+  WritingSection,
   ComingSoonSection,
 };

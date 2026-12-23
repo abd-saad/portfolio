@@ -1,10 +1,10 @@
 import React from 'react';
 import { getSkillCategoriesWithSkills } from '@/services';
-import { THomepage } from '@/types';
+import type { VisibleSection } from '@/types';
 import { sectionKicker } from '@/helper/sectionKicker';
 
 interface SkillsSectionProps {
-  content: THomepage;
+  content: VisibleSection;
   /** Position among the numbered homepage sections; omitted when unknown. */
   index?: number;
 }

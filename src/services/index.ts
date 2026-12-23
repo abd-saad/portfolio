@@ -5,8 +5,8 @@ import { getProjects } from './experience';
 import { getSkillCategoriesWithSkills } from './skills';
 import { fetchSocialLinks } from './socialLinks';
 import { getCertifications } from './certifications';
-import { getFeaturedSolutions, getSolutions, getSolutionBySlug } from './solutions';
-import { getLatestBlogPosts, getBlogPosts, getBlogPostBySlug, getBlogIndex } from './blog';
+import { getSolutions, getSolutionBySlug } from './solutions';
+import { getBlogPosts, getBlogPostBySlug, getBlogIndex } from './blog';
 
 export {
   getHomepage,
@@ -15,10 +15,8 @@ export {
   getSkillCategoriesWithSkills,
   fetchSocialLinks,
   getCertifications,
-  getFeaturedSolutions,
   getSolutions,
   getSolutionBySlug,
-  getLatestBlogPosts,
   getBlogPosts,
   getBlogPostBySlug,
   getBlogIndex,

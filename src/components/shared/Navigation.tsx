@@ -15,9 +15,10 @@ function capitalize(str: string) {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-// Sections with a page of their own. Every other section is a part of the
+// Sections with a page of their own, and the addresses that belong to them:
+// case studies and articles keep their own. Every other section is a part of the
 // homepage, and so is one of these while it is switched off.
-const SECTION_PAGES = new Set(['solutions', 'blog']);
+const SECTION_PAGES: Record<string, string[]> = { writing: ['/writing', '/solutions', '/blog'] };
 
 export const Navigation: React.FC<NavigationProps> = ({ sections, isMobile = false, onItemClick, id }) => {
   const pathname = usePathname();
@@ -35,9 +36,9 @@ export const Navigation: React.FC<NavigationProps> = ({ sections, isMobile = fal
       aria-label="Primary navigation"
     >
       {sections.map((section) => {
-        const hasPage = section.enabled && SECTION_PAGES.has(section.section_type);
+        const hasPage = section.enabled && section.section_type in SECTION_PAGES;
         const href = hasPage ? `/${section.section_type}` : `/#${section.section_type}`;
-        const current = hasPage && (pathname === href || pathname.startsWith(`${href}/`));
+        const current = hasPage && SECTION_PAGES[section.section_type].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
         return (
           <Link

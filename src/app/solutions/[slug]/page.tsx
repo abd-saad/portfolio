@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: SolutionPageProps): Promise<M
 
 export default async function SolutionDetailPage({ params }: SolutionPageProps) {
   const enabled = await isHomepageSectionEnabled('solutions');
-  if (!enabled) redirect('/#solutions');
+  if (!enabled) redirect('/#writing');
 
   const { slug } = await params;
   const solution = await getSolutionBySlug(slug);

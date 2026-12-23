@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getBlogIndex } from '@/services';
-import { BlogList } from '@/components/blog/BlogList';
+import { articleEntries } from '@/services/writing';
+import { WritingList } from '@/components/writing/WritingList';
 import { pageMetadata } from '@/lib/site';
 import { slugParams } from '@/lib/staticParams';
 
@@ -49,7 +50,7 @@ export default async function BlogCategoryPage({ params }: BlogCategoryPageProps
           </p>
         </div>
 
-        <BlogList posts={inCategory} categories={categories} activeCategory={slug} />
+        <WritingList entries={articleEntries(inCategory)} categories={categories} activeCategory={slug} />
       </div>
     </section>
   );

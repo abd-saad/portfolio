@@ -127,9 +127,7 @@ test('when the cache layer itself fails, the lookup is reported and read directl
 // Every list query, with the tables it reads. A failure in any one of them must
 // reach the cache as a rejection (which is not stored) and the caller as [].
 const listQueries = [
-  ['src/services/blog.ts', 'getLatestBlogPosts', ['published_blog_posts']],
   ['src/services/blog.ts', 'getBlogPosts', ['published_blog_posts']],
-  ['src/services/solutions.ts', 'getFeaturedSolutions', ['published_solutions']],
   ['src/services/solutions.ts', 'getSolutions', ['published_solutions']],
   ['src/services/experience.ts', 'getProjects', ['projects']],
   ['src/services/certifications.ts', 'getCertifications', ['certifications']],
@@ -165,7 +163,6 @@ test('a failed list query is reported and returns an empty list without being ca
 test('list queries return their rows and keep their cache tags', async () => {
   const blog = service('src/services/blog.ts', { published_blog_posts: ok([{ id: 'p1' }]) });
   assert.deepEqual(await blog.api.getBlogPosts(), [{ id: 'p1' }]);
-  assert.deepEqual(await blog.api.getLatestBlogPosts(1), [{ id: 'p1' }]);
   assert.deepEqual(blog.cached.find(item => item.keys.includes('blog-posts')).options, { revalidate: 3600, tags: ['blog'] });
 
   const skills = service('src/services/skills.ts', {

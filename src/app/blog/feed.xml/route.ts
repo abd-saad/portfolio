@@ -1,41 +1,39 @@
-import { getBlogPosts } from '@/services';
+import { getWriting } from '@/services/writing';
 import { escapeHtml } from '@/helper/escapeHtml';
 import { BLOG_FEED_PATH, SITE_NAME, SITE_URL } from '@/lib/site';
 
 const FEED_DESCRIPTION =
-  'Technical notes and lessons on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.';
+  'Architecture case studies and technical notes on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.';
 
 // XML reserves the same five characters as HTML, so the HTML escaper is safe here.
 const text = (value: string) => escapeHtml(value);
 
-// The RSS feed of published articles, newest first. It reads the same cached
-// list as the blog page, so publishing a post updates both together.
+// The RSS feed of published case studies and articles, newest first. It reads the
+// same list as /writing, so publishing either updates both together.
 export async function GET() {
-  const posts = await getBlogPosts();
+  const { entries } = await getWriting();
 
-  const items = posts
-    .filter((post) => post.slug && post.title)
-    .map((post) => {
-      const url = `${SITE_URL}/blog/${encodeURIComponent(post.slug!)}`;
-      return [
-        '    <item>',
-        `      <title>${text(post.title!)}</title>`,
-        `      <link>${text(url)}</link>`,
-        `      <guid isPermaLink="true">${text(url)}</guid>`,
-        post.published_at ? `      <pubDate>${new Date(post.published_at).toUTCString()}</pubDate>` : null,
-        post.excerpt ? `      <description>${text(post.excerpt)}</description>` : null,
-        '    </item>',
-      ]
-        .filter(Boolean)
-        .join('\n');
-    });
+  const items = entries.map((entry) => {
+    const url = `${SITE_URL}${entry.href}`;
+    return [
+      '    <item>',
+      `      <title>${text(entry.title)}</title>`,
+      `      <link>${text(url)}</link>`,
+      `      <guid isPermaLink="true">${text(url)}</guid>`,
+      entry.published_at ? `      <pubDate>${new Date(entry.published_at).toUTCString()}</pubDate>` : null,
+      entry.excerpt ? `      <description>${text(entry.excerpt)}</description>` : null,
+      '    </item>',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  });
 
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    `    <title>${text(`${SITE_NAME} | Blog`)}</title>`,
-    `    <link>${SITE_URL}/blog</link>`,
+    `    <title>${text(`${SITE_NAME} | Writing`)}</title>`,
+    `    <link>${SITE_URL}/writing</link>`,
     `    <description>${text(FEED_DESCRIPTION)}</description>`,
     '    <language>en-us</language>',
     `    <atom:link href="${SITE_URL}${BLOG_FEED_PATH}" rel="self" type="application/rss+xml" />`,

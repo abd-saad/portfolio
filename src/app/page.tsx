@@ -5,12 +5,11 @@ import {
   ExperienceSection,
   ProjectSection,
   CertificationSection,
-  SolutionsSection,
-  BlogSection,
+  WritingSection,
   ComingSoonSection,
 } from '@/sections';
-import { getVisibleHomepage } from '@/services/homepage';
-import { THomepage } from '@/types/homepage';
+import { getVisibleHomepage } from '@/services/writing';
+import type { VisibleSection } from '@/types/homepage';
 import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/site';
 
@@ -34,7 +33,7 @@ export default async function Home() {
   );
 }
 
-const renderHomepage = (homepage: THomepage, index?: number) => {
+const renderHomepage = (homepage: VisibleSection, index?: number) => {
   if (homepage.enabled === false) {
     return <ComingSoonSection key={homepage.id} content={homepage} />;
   }
@@ -48,12 +47,10 @@ const renderHomepage = (homepage: THomepage, index?: number) => {
       return <ExperienceSection key={homepage.id} content={homepage} index={index} />;
     case 'projects':
       return <ProjectSection key={homepage.id} content={homepage} index={index} />;
-    case 'solutions':
-      return <SolutionsSection key={homepage.id} content={homepage} index={index} />;
+    case 'writing':
+      return <WritingSection key={homepage.id} content={homepage} index={index} />;
     case 'certifications':
       return <CertificationSection key={homepage.id} content={homepage} index={index} />;
-    case 'blog':
-      return <BlogSection key={homepage.id} content={homepage} index={index} />;
     case 'contact':
       return <ContactSection key={homepage.id} content={homepage} index={index} />;
     default:

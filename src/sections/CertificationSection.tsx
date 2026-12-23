@@ -1,13 +1,13 @@
 import React from 'react';
 import Image from 'next/image';
 import { getCertifications } from '@/services';
-import { THomepage } from '@/types';
+import type { VisibleSection } from '@/types';
 import { convertDate } from '@/helper';
 import { getBadgeImageSrc } from '@/helper/storageUrl';
 import { sectionKicker } from '@/helper/sectionKicker';
 
 interface CertificationSectionProps {
-  content: THomepage;
+  content: VisibleSection;
   /** Position among the numbered homepage sections; omitted when unknown. */
   index?: number;
 }
