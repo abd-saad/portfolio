@@ -7,14 +7,19 @@ interface HeroSectionProps {
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = async ({ content }) => {
+  // Edited in the home_sections table; the badge is left out while it is empty.
+  const badge = content.badge?.trim();
+
   return (
     <section id="about" className="pt-[108px] pb-[72px] sm:pt-[132px]">
       <div className="section-shell grid items-end gap-12 lg:grid-cols-[1.28fr_.72fr] lg:gap-[72px]">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[13px] font-bold text-[var(--muted)]">
-            <span className="h-[7px] w-[7px] rounded-full bg-[var(--accent)] shadow-[0_0_16px_var(--accent)]" />
-            Available for new opportunities
-          </div>
+          {badge && (
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[13px] font-bold text-[var(--muted)]">
+              <span className="h-[7px] w-[7px] rounded-full bg-[var(--accent)] shadow-[0_0_16px_var(--accent)]" />
+              {badge}
+            </div>
+          )}
 
           <h1 className="mt-6 max-w-[850px] text-[clamp(54px,8vw,100px)] font-[760] leading-[.94] tracking-[-.062em] text-[var(--text)]">
             {content.title}
