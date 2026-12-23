@@ -1,9 +1,9 @@
 import React from "react";
-import { THomepage } from "@/types";
+import type { VisibleSection } from "@/types";
 import { ScrollButtons, SocialLinks } from "@/components/ui";
 
 interface HeroSectionProps {
-  content: THomepage;
+  content: VisibleSection;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = async ({ content }) => {

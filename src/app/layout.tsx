@@ -7,7 +7,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Header } from '@/components/shared'
 import { Footer } from '@/components/shared/Footer'
-import { getVisibleHomepage } from '@/services/homepage'
+import { getVisibleHomepage } from '@/services/writing'
 import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"

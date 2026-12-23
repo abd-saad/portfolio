@@ -7,7 +7,7 @@ export const SITE_TITLE = `${SITE_NAME} | ${JOB_TITLE}`;
 export const SITE_DESCRIPTION =
   'Professional DevOps Engineer specializing in cloud infrastructure, automation solutions, and scalable system architecture.';
 
-/** The blog's RSS feed, served by src/app/blog/feed.xml/route.ts. */
+/** The RSS feed of case studies and articles, served by src/app/blog/feed.xml/route.ts. */
 export const BLOG_FEED_PATH = '/blog/feed.xml';
 
 /**
