@@ -6,9 +6,10 @@ Built with Next.js (App Router), React, Tailwind CSS and TypeScript. Content liv
 
 ## What is in the site
 
-- **Homepage** made of sections (hero, skills, experience, projects, solutions, certifications, blog, contact). Each section can be switched on or off in the `home_sections` table; a section that is off shows a "coming soon" block, and so does the blog while it has no articles.
-- **Blog** at `/blog` and `/blog/[slug]`, written in Markdown.
-- **Solutions** (case studies) at `/solutions` and `/solutions/[slug]`, built from Markdown, image, Excalidraw and Draw.io blocks.
+- **Homepage** made of sections (hero, skills, experience, projects, writing, certifications, contact). Each section can be switched on or off in the `home_sections` table; a section that is off shows a "coming soon" block.
+- **Writing** at `/writing`: case studies and articles in one list. It stands for two rows of `home_sections`, `solutions` and `blog`, and each row's switch decides whether that type is included. It takes the place of the first row that is on and the title of the `blog` row when that is on. With nothing to list it shows "coming soon".
+- **Articles** at `/blog/[slug]`, written in Markdown.
+- **Case studies** at `/solutions/[slug]`, built from Markdown, image, Excalidraw and Draw.io blocks.
 - **Contact form** that emails the site owner.
 - **Private files** (résumé, certification badges) served through short-lived signed links. See [docs/storage.md](docs/storage.md).
 

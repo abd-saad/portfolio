@@ -15,25 +15,6 @@ export type BlogPostDetail = PublishedBlogPost & {
 
 // The list queries throw on a database error so that an empty list is never
 // stored in the cache; the exported functions fall back per request instead.
-const getCachedLatestBlogPosts = unstable_cache(
-  async (limit: number): Promise<PublishedBlogPost[]> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from('published_blog_posts')
-      .select('*')
-      .order('published_at', { ascending: false })
-      .limit(limit);
-
-    if (error) throw new Error('Unable to load latest blog posts');
-    return data ?? [];
-  },
-  ['latest-blog-posts'],
-  { revalidate: 3600, tags: ['blog'] }
-);
-
-export const getLatestBlogPosts = (limit = 3) =>
-  listOrEmpty(() => getCachedLatestBlogPosts(limit), 'Unable to load latest blog posts');
-
 const getCachedBlogPosts = unstable_cache(
   async (): Promise<PublishedBlogPost[]> => {
     const supabase = createPublicClient();

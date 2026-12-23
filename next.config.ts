@@ -70,6 +70,11 @@ const nextConfig: NextConfig = {
   // exists there: unknown addresses stop returning 404. With it off, that
   // first visit waits for the page, gets the right status, and is cached.
   partialPrefetching: false,
+  // Case studies and articles share one list page. Only the two old list pages
+  // moved: every case study and article keeps its address.
+  async redirects() {
+    return ['/blog', '/solutions'].map((source) => ({ source, destination: '/writing', permanent: true }));
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

@@ -1,7 +1,7 @@
-import { THomepage } from '@/types';
+import type { VisibleSection } from '@/types';
 
 interface ComingSoonSectionProps {
-  content: THomepage;
+  content: VisibleSection;
 }
 
 const formatSectionLabel = (sectionType?: string | null) => {

@@ -1,9 +1,9 @@
 import { getProjects } from "@/services";
-import { THomepage } from "@/types";
+import type { VisibleSection } from "@/types";
 import { sectionKicker } from '@/helper/sectionKicker';
 
 interface ProjectSectionProps {
-  content: THomepage;
+  content: VisibleSection;
   /** Position among the numbered homepage sections; omitted when unknown. */
   index?: number;
 }

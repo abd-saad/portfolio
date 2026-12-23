@@ -1,10 +1,10 @@
 import React from 'react';
 import { ContactForm, SocialLinks } from '@/components/ui';
-import { THomepage } from '@/types';
+import type { VisibleSection } from '@/types';
 import { sectionKicker } from '@/helper/sectionKicker';
 
 interface ContactSectionProps {
-  content: THomepage;
+  content: VisibleSection;
   /** Position among the numbered homepage sections; omitted when unknown. */
   index?: number;
 }
