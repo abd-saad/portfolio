@@ -8,6 +8,8 @@ import './globals.css'
 import { Header } from '@/components/shared'
 import { Footer } from '@/components/shared/Footer'
 import { getVisibleHomepage } from '@/services/writing'
+import { fetchSocialLinks } from '@/services/socialLinks'
+import { profileLinks } from '@/helper/profileLinks'
 import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -31,7 +33,7 @@ export const metadata: Metadata = {
   openGraph,
   twitter,
 }
-const jsonLd = {
+const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: SITE_NAME,
@@ -39,10 +41,6 @@ const jsonLd = {
   description:
       'Experienced DevOps Engineer specializing in cloud infrastructure, automation, and scalable solutions',
   url: SITE_URL,
-  sameAs: [
-    'https://github.com/abd-saad',
-    'https://linkedin.com/in/abdullah-saad-93a0181b3',
-  ],
 }
 // Runs before the page is drawn: a saved choice wins, then the system setting,
 // then dark.
@@ -63,7 +61,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const homepageSections = await getVisibleHomepage();
+  const [homepageSections, socialLinks] = await Promise.all([getVisibleHomepage(), fetchSocialLinks()]);
+  // The profiles search engines should connect to this person: the same links
+  // the site shows, so there is one list to keep up to date.
+  const sameAs = profileLinks(socialLinks);
+  const jsonLd = sameAs.length > 0 ? { ...person, sameAs } : person;
   const navSections = homepageSections
     .filter(s => typeof s.section_type === 'string' && s.section_type !== 'hero')
     .map(s => ({

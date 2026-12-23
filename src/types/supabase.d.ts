@@ -221,6 +221,8 @@ export type Database = {
       }
       home_sections: {
         Row: {
+          badge: string | null
+          body: string | null
           enabled: boolean | null
           id: number
           section_type: Database["public"]["Enums"]["section_name"]
@@ -230,6 +232,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          badge?: string | null
+          body?: string | null
           enabled?: boolean | null
           id?: number
           section_type: Database["public"]["Enums"]["section_name"]
@@ -238,6 +242,8 @@ export type Database = {
           title?: string | null
         }
         Update: {
+          badge?: string | null
+          body?: string | null
           enabled?: boolean | null
           id?: number
           section_type?: Database["public"]["Enums"]["section_name"]
