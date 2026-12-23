@@ -10,6 +10,10 @@ interface ContactSectionProps {
 }
 
 export const ContactSection: React.FC<ContactSectionProps> = ({ content, index }) => {
+  // Both are edited in the home_sections table and left out while empty.
+  const body = content.body?.trim();
+  const badge = content.badge?.trim();
+
   return (
     <section id="contact" className="proto-section">
       <div className="section-shell">
@@ -20,18 +24,18 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ content, index }
               <h2 className="mt-3 max-w-[760px] text-[clamp(36px,6vw,68px)] font-[760] leading-none tracking-[-.055em] text-[var(--text)]">{content.title}</h2>
               <p className="mt-[18px] max-w-[620px] text-[var(--muted)]">{content.subtitle}</p>
 
-              <p className="mt-6 max-w-[620px] leading-7 text-[var(--muted)]">
-                I&apos;m always interested in discussing new opportunities, whether it&apos;s optimizing existing infrastructure, building new cloud architectures, or consulting on DevOps best practices.
-              </p>
+              {body && <p className="mt-6 max-w-[620px] leading-7 text-[var(--muted)]">{body}</p>}
 
               <div className="mt-7">
                 <SocialLinks />
               </div>
 
-              <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--muted)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_14px_var(--accent)]" />
-                Available for new projects and opportunities
-              </div>
+              {badge && (
+                <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--muted)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_14px_var(--accent)]" />
+                  {badge}
+                </div>
+              )}
             </div>
 
             <div className="rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
