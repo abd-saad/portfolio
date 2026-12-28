@@ -5,10 +5,10 @@ import type { Metadata } from 'next';
 // means setting NEXT_PUBLIC_SITE_URL and nothing else.
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://abd-saad.vercel.app').replace(/\/+$/, '');
 export const SITE_NAME = 'Abdullah Saad';
-export const JOB_TITLE = 'Senior DevOps Engineer';
+export const JOB_TITLE = 'DevOps Engineer';
 export const SITE_TITLE = `${SITE_NAME} | ${JOB_TITLE}`;
 export const SITE_DESCRIPTION =
-  'Senior DevOps Engineer building cloud platforms on AWS and Kubernetes with Terraform and CI/CD. Architecture case studies and notes from production.';
+  'DevOps Engineer building cloud platforms on AWS and Kubernetes with Terraform and CI/CD. Architecture case studies and notes from production.';
 
 /** The RSS feed of case studies and articles, served by src/app/blog/feed.xml/route.ts. */
 export const BLOG_FEED_PATH = '/blog/feed.xml';

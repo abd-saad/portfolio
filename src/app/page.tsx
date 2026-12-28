@@ -13,6 +13,7 @@ import type { VisibleSection } from '@/types/homepage';
 import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/site';
 import { profilePage } from '@/lib/structuredData';
+import { credentialLink } from '@/helper/credentialLink';
 import { JsonLd } from '@/components/shared/JsonLd';
 import { getCertifications, getExperiences, getSkillCategoriesWithSkills } from '@/services';
 
@@ -80,17 +81,7 @@ async function profileData(homepage: VisibleSection[]) {
 
   return profilePage({
     skills: categories.flatMap((category) => category.skills.map((skill) => skill.name ?? '')),
-    certifications: certifications.map(({ name, provider, credential_url }) => ({ name, provider, url: credentialPage(credential_url) })),
+    certifications: certifications.map((certification) => ({ name: certification.name, provider: certification.provider, url: credentialLink(certification) })),
     employer: current?.company,
   });
-}
-
-// A link to the credential itself. A bare site address, such as the provider's
-// home page, says nothing about this credential and is left out.
-function credentialPage(url: string | null) {
-  try {
-    return url && new URL(url).pathname.length > 1 ? url : null;
-  } catch {
-    return null;
-  }
 }

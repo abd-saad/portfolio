@@ -161,6 +161,7 @@ test('cached section markup uses stable image routes and preserves external badg
   const heroHtml = renderToStaticMarkup(await hero.HeroSection({ content }));
   assert.doesNotMatch(heroHtml, /<img|token=|object\/public/);
   const badges = load('src/sections/CertificationSection.tsx', {
+    '@/helper/credentialLink': load('src/helper/credentialLink.ts'),
     'next/image': imageMock,
     '@/helper/storageUrl': urls,
     '@/helper/sectionKicker': load('src/helper/sectionKicker.ts'),
