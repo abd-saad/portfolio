@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 
-export const SITE_URL = 'https://abd-saad.vercel.app';
+// The public address, without a trailing slash. Canonical URLs, the sitemap, the
+// feed and structured data are all built from it, so moving to another domain
+// means setting NEXT_PUBLIC_SITE_URL and nothing else.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://abd-saad.vercel.app').replace(/\/+$/, '');
 export const SITE_NAME = 'Abdullah Saad';
 export const JOB_TITLE = 'Senior DevOps Engineer';
 export const SITE_TITLE = `${SITE_NAME} | ${JOB_TITLE}`;
 export const SITE_DESCRIPTION =
-  'Professional DevOps Engineer specializing in cloud infrastructure, automation solutions, and scalable system architecture.';
+  'Senior DevOps Engineer building cloud platforms on AWS and Kubernetes with Terraform and CI/CD. Architecture case studies and notes from production.';
 
 /** The RSS feed of case studies and articles, served by src/app/blog/feed.xml/route.ts. */
 export const BLOG_FEED_PATH = '/blog/feed.xml';
@@ -26,6 +29,16 @@ export const DEFAULT_SHARE_IMAGE = {
   height: 630,
   alt: SITE_TITLE,
 };
+
+/**
+ * When a page last changed: the later of its two dates. An edit made before
+ * publishing leaves "updated" earlier than "published", and a page must never
+ * claim to have been modified before it existed.
+ */
+export function modifiedDate(published?: string | null, updated?: string | null): string | undefined {
+  if (!published || !updated) return updated ?? published ?? undefined;
+  return Date.parse(updated) >= Date.parse(published) ? updated : published;
+}
 
 type SocialOptions = {
   title: string;
@@ -61,7 +74,7 @@ export function pageMetadata({ title, description, path, image, article }: Socia
             type: 'article' as const,
             authors: [SITE_NAME],
             publishedTime: article.publishedTime ?? undefined,
-            modifiedTime: article.modifiedTime ?? undefined,
+            modifiedTime: modifiedDate(article.publishedTime, article.modifiedTime),
           }
         : { type: 'website' as const }),
     },

@@ -5,12 +5,13 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import { Inter } from 'next/font/google'
 import './globals.css'
-import { Header } from '@/components/shared'
+import { Header, JsonLd } from '@/components/shared'
 import { Footer } from '@/components/shared/Footer'
 import { getVisibleHomepage } from '@/services/writing'
 import { fetchSocialLinks } from '@/services/socialLinks'
 import { profileLinks } from '@/helper/profileLinks'
-import { JOB_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from '@/lib/site'
+import { siteGraph } from '@/lib/structuredData'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
@@ -19,6 +20,8 @@ const inter = Inter({ subsets: ['latin'] })
 // Site-wide defaults. Canonical URLs are set per page: anything placed here is
 // inherited, and an inherited canonical would mark every page as a copy of the
 // homepage.
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
+
 const { openGraph, twitter } = pageMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: '/' })
 
 export const metadata: Metadata = {
@@ -32,15 +35,17 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_NAME }],
   openGraph,
   twitter,
-}
-const person = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: SITE_NAME,
-  jobTitle: JOB_TITLE,
-  description:
-      'Experienced DevOps Engineer specializing in cloud infrastructure, automation, and scalable solutions',
-  url: SITE_URL,
+  // Search results may show full-size image previews and snippets of any
+  // length. A page that sets its own `robots` (a missing article, say) replaces
+  // all of this.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  },
+  // Proves ownership of the site to Google Search Console. Sent only when the
+  // token is set, so the site works the same without one.
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
 }
 // Runs before the page is drawn: a saved choice wins, then the system setting,
 // then dark.
@@ -65,7 +70,6 @@ export default async function RootLayout({
   // The profiles search engines should connect to this person: the same links
   // the site shows, so there is one list to keep up to date.
   const sameAs = profileLinks(socialLinks);
-  const jsonLd = sameAs.length > 0 ? { ...person, sameAs } : person;
   const navSections = homepageSections
     .filter(s => typeof s.section_type === 'string' && s.section_type !== 'hero')
     .map(s => ({
@@ -78,9 +82,7 @@ export default async function RootLayout({
     // React would be reset to the server's value when the page loads.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script type="application/ld+json">
-          {JSON.stringify(jsonLd)}
-        </script>
+        <JsonLd data={siteGraph(sameAs)} />
       </head>
       <body className={inter.className}>
         <a href="#main" className="skip-link">Skip to content</a>
