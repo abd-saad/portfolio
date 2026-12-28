@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { load } from './helpers/load.mjs';
+import { seoModules, structuredData } from './helpers/seo.mjs';
 
 const React = createRequire(import.meta.url)('react');
 
@@ -183,7 +184,7 @@ function blogPage(post, { others = [], outline = [] } = {}) {
     '@/components/ui/ContentsList': load('src/components/ui/ContentsList.tsx'),
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
     '@/helper/readingTime': load('src/helper/readingTime.ts'),
-    '@/lib/site': load('src/lib/site.ts'),
+    ...seoModules(),
     '@/lib/staticParams': load('src/lib/staticParams.ts'),
   });
 }
@@ -222,14 +223,16 @@ test('blog article metadata has a canonical URL, article card and its own image'
 test('blog article structured data stays valid JSON even with markup in the title', async () => {
   const { renderToStaticMarkup } = await import('react-dom/server');
   const html = renderToStaticMarkup(await blogPage(post).default({ params }));
-  const scripts = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  assert.ok(scripts, 'structured data script is present');
-  const data = JSON.parse(scripts[1]);
+  const [data, trail] = structuredData(html);
   assert.equal(data['@type'], 'BlogPosting');
+  assert.equal(trail['@type'], 'BreadcrumbList');
+  assert.equal(trail.itemListElement.at(-1).name, post.title);
+  assert.equal(data.wordCount, 1);
   assert.equal(data.headline, post.title);
   assert.equal(data.url, 'https://abd-saad.vercel.app/blog/hello');
-  // Exactly one script element: the title did not open or close another.
-  assert.equal(html.match(/<script/g).length, 1);
+  // The article and its breadcrumb trail, and nothing else: the title did not
+  // open or close another script element.
+  assert.equal(html.match(/<script/g).length, 2);
   await assert.rejects(blogPage(null).default({ params }), /NOT_FOUND/);
 });
 

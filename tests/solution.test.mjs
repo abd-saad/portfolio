@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { load } from './helpers/load.mjs';
+import { seoModules, structuredData } from './helpers/seo.mjs';
 
 const dependency = createRequire(import.meta.url);
 const React = dependency('react');
@@ -29,7 +30,7 @@ function solutionPage(value) {
     '@/helper/slugify': load('src/helper/slugify.ts'),
     '@/components/ui/ContentsList': load('src/components/ui/ContentsList.tsx'),
     '@/helper/storageUrl': load('src/helper/storageUrl.ts'),
-    '@/lib/site': load('src/lib/site.ts'),
+    ...seoModules(),
     '@/lib/staticParams': load('src/lib/staticParams.ts'),
     '@/components/solutions/SolutionSectionContent': { SolutionSectionContent: () => 'content' },
   });
@@ -63,13 +64,15 @@ test('a case study lists its sections, and repeated titles lead to different pla
 test('case study structured data stays valid JSON even with markup in the title', async () => {
   const title = 'Closing </script><b>tags</b>';
   const html = await render({ ...solution, title, technologies: [{ id: 't1', name: 'Jenkins' }] });
-  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const [data, trail] = structuredData(html);
+  assert.equal(trail['@type'], 'BreadcrumbList');
+  assert.equal(data.articleSection, 'CI/CD');
   assert.equal(data['@type'], 'TechArticle');
   assert.equal(data.headline, title);
   assert.equal(data.url, 'https://abd-saad.vercel.app/solutions/platform');
   assert.equal(data.datePublished, '2026-01-02T00:00:00Z');
   assert.deepEqual(data.keywords, ['Jenkins']);
-  assert.equal(html.match(/<script/g).length, 1);
+  assert.equal(html.match(/<script/g).length, 2);
 });
 
 test('a case study is shared with its own image, or a card with its title', async () => {

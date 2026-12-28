@@ -12,6 +12,9 @@ import { getVisibleHomepage } from '@/services/writing';
 import type { VisibleSection } from '@/types/homepage';
 import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/site';
+import { profilePage } from '@/lib/structuredData';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { getCertifications, getExperiences, getSkillCategoriesWithSkills } from '@/services';
 
 export const metadata: Metadata = {
   alternates: pageAlternates('/'),
@@ -25,6 +28,7 @@ export default async function Home() {
   let position = 0;
   return (
     <>
+      <JsonLd data={await profileData(homepage)} />
       {homepage.map((section) => {
         const numbered = section.enabled !== false && section.section_type !== 'hero';
         return renderHomepage(section, numbered ? ++position : undefined);
@@ -57,3 +61,26 @@ const renderHomepage = (homepage: VisibleSection, index?: number) => {
       return null;
   }
 };
+
+
+// What search engines are told about the author. Only sections that are shown
+// on the page are described: nothing is published as data that a visitor
+// cannot read.
+async function profileData(homepage: VisibleSection[]) {
+  const shown = (type: string) => homepage.some((section) => section.section_type === type && section.enabled !== false);
+
+  const [categories, certifications, experiences] = await Promise.all([
+    shown('skills') ? getSkillCategoriesWithSkills() : [],
+    shown('certifications') ? getCertifications() : [],
+    // Unlike the other two, this one throws when the database cannot be reached.
+    shown('experience') ? getExperiences().catch(() => []) : [],
+  ]);
+
+  const current = experiences.find((experience) => !experience.end);
+
+  return profilePage({
+    skills: categories.flatMap((category) => category.skills.map((skill) => skill.name ?? '')),
+    certifications: certifications.map(({ name, provider, credential_url }) => ({ name, provider, url: credential_url })),
+    currentRole: current ? { title: current.title, company: current.company } : null,
+  });
+}

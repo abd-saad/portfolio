@@ -5,8 +5,10 @@ import { getBlogPostBySlug, getBlogPosts } from '@/services';
 import { MarkdownContent, headingOutline } from '@/components/ui/MarkdownContent';
 import { ContentsList } from '@/components/ui/ContentsList';
 import { getShareableImageUrl } from '@/helper/storageUrl';
-import { readingTime } from '@/helper/readingTime';
-import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
+import { readingTime, wordCount } from '@/helper/readingTime';
+import { SITE_URL, pageMetadata } from '@/lib/site';
+import { articleNode, breadcrumbs } from '@/lib/structuredData';
+import { JsonLd } from '@/components/shared/JsonLd';
 import { slugParams } from '@/lib/staticParams';
 
 interface BlogPostPageProps {
@@ -61,23 +63,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const newer = position > 0 ? posts[position - 1] : null;
   const older = position !== -1 && position < posts.length - 1 ? posts[position + 1] : null;
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: post.meta_description ?? post.excerpt ?? undefined,
-    datePublished: post.published_at ?? undefined,
-    dateModified: post.updated_at ?? post.published_at ?? undefined,
-    image: shareImage(slug, post.cover_image_url),
-    url: `${SITE_URL}/blog/${slug}`,
-    mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
-    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
-  };
+  const path = `/blog/${slug}`;
+  const jsonLd = [
+    articleNode({
+      type: 'BlogPosting',
+      title: post.title,
+      description: post.meta_description ?? post.excerpt,
+      path,
+      image: shareImage(slug, post.cover_image_url),
+      published: post.published_at,
+      updated: post.updated_at,
+      keywords: post.categories.map((category) => category.name),
+      section: post.categories[0]?.name,
+      wordCount: wordCount(post.content),
+    }),
+    breadcrumbs([
+      { name: 'Home', path: '/' },
+      { name: 'Writing', path: '/writing' },
+      { name: post.title ?? 'Article', path },
+    ]),
+  ];
 
   return (
     <article className="proto-section pt-10">
-      {/* "<" is written as \u003c so text in a title can never close the script tag. */}
-      <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
+      <JsonLd data={jsonLd} />
       <div className="section-shell">
         <header className="mx-auto max-w-4xl border-b border-[var(--line)] pb-10">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.08em] text-[var(--muted-2)]">

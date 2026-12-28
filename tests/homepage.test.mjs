@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { load } from './helpers/load.mjs';
 import { ROWS, writingService } from './helpers/writing.mjs';
+import { seoModules, structuredData } from './helpers/seo.mjs';
 
 const dependency = createRequire(import.meta.url);
 const React = dependency('react');
@@ -11,7 +12,7 @@ const { renderToStaticMarkup } = dependency('react-dom/server');
 const CASE_STUDY = { id: 's1', slug: 'platform', title: 'Platform', featured: true, published_at: null, updated_at: null };
 
 // Each section is drawn as "type:number", or "type:soon" for the placeholder.
-async function homepage(content) {
+async function homepageHtml(content) {
   const marker = type => function Marker({ index }) {
     return React.createElement('p', null, `${type}:${index ?? '-'}`);
   };
@@ -22,22 +23,43 @@ async function homepage(content) {
       ComingSoonSection: ({ content }) => React.createElement('p', null, `${content.section_type}:soon`),
     },
     '@/services/writing': writingService(content),
-    '@/lib/site': load('src/lib/site.ts'),
+    '@/services': {
+      getSkillCategoriesWithSkills: async () => [{ id: 1, skills: [{ id: 1, name: 'AWS' }] }],
+      getCertifications: async () => [{ name: 'CKA', provider: 'CNCF', credential_url: null }],
+      getExperiences: async () => { throw new Error('database unreachable'); },
+    },
+    ...seoModules(),
   });
-  return renderToStaticMarkup(await Home()).match(/(?<=<p>)[^<]+/g);
+  return renderToStaticMarkup(await Home());
 }
+const sections = async content => (await homepageHtml(content)).match(/(?<=<p>)[^<]+/g);
 
 test('with nothing published the writing section is announced once and takes no number', async () => {
-  assert.deepEqual(await homepage({}), ['Hero:-', 'writing:soon', 'Certification:1', 'Contact:2']);
+  assert.deepEqual(await sections({}), ['Hero:-', 'writing:soon', 'Certification:1', 'Contact:2']);
 });
 
 test('one case study is enough to show the writing section, and numbers have no gap', async () => {
-  assert.deepEqual(await homepage({ solutions: [CASE_STUDY] }), ['Hero:-', 'Writing:1', 'Certification:2', 'Contact:3']);
+  assert.deepEqual(await sections({ solutions: [CASE_STUDY] }), ['Hero:-', 'Writing:1', 'Certification:2', 'Contact:3']);
 });
 
 test('with both rows switched off the section is announced even when content exists', async () => {
   const rows = ROWS.map(row => (['solutions', 'blog'].includes(row.section_type) ? { ...row, enabled: false } : row));
-  assert.deepEqual(await homepage({ solutions: [CASE_STUDY], rows }), ['Hero:-', 'writing:soon', 'Certification:1', 'Contact:2']);
+  assert.deepEqual(await sections({ solutions: [CASE_STUDY], rows }), ['Hero:-', 'writing:soon', 'Certification:1', 'Contact:2']);
+});
+
+test('the home page describes only the sections it shows', async () => {
+  // The test rows show certifications but have no skills or experience section.
+  const [profile] = structuredData(await homepageHtml({}));
+  assert.equal(profile['@type'], 'ProfilePage');
+  assert.deepEqual(profile.mainEntity.hasCredential.map(item => item.name), ['CKA']);
+  assert.ok(!('knowsAbout' in profile.mainEntity));
+
+  // With those sections on, skills are listed, and experience that cannot be
+  // loaded does not break the page.
+  const rows = [...ROWS, ...['skills', 'experience'].map((section_type, index) => ({ id: 10 + index, section_type, enabled: true, sequence: 10 + index }))];
+  const [full] = structuredData(await homepageHtml({ rows }));
+  assert.deepEqual(full.mainEntity.knowsAbout, ['AWS']);
+  assert.ok(!('worksFor' in full.mainEntity));
 });
 
 test('the menu has one writing item, current on the list, case study and article pages', async () => {

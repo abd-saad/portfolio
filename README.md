@@ -39,6 +39,8 @@ Create `.env.local` in the project root. The app refuses to start if any require
 | `SENTRY_AUTH_TOKEN` | build only | Lets the build upload source maps to Sentry. The site runs without it |
 | `RESEND_EMAIL_FROM` | no | Sender address, once a domain is verified in Resend |
 | `NEXT_PUBLIC_SENTRY_DSN` | no | DSN for the browser; defaults to `SENTRY_DSN` |
+| `GOOGLE_SITE_VERIFICATION` | no | Google Search Console token; adds the ownership meta tag. Read at build time, so redeploy after setting it |
+| `NEXT_PUBLIC_SITE_URL` | no | Public address of the site, used for canonical URLs, the sitemap and structured data; defaults to `https://abd-saad.vercel.app` |
 
 ## Scripts
 
