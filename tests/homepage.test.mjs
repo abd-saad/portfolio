@@ -25,7 +25,7 @@ async function homepageHtml(content) {
     '@/services/writing': writingService(content),
     '@/services': {
       getSkillCategoriesWithSkills: async () => [{ id: 1, skills: [{ id: 1, name: 'AWS' }] }],
-      getCertifications: async () => [{ name: 'CKA', provider: 'CNCF', credential_url: null }],
+      getCertifications: async () => [{ name: 'CKA', provider: 'CNCF', credential_url: 'https://www.credly.com' }],
       getExperiences: async () => { throw new Error('database unreachable'); },
     },
     ...seoModules(),
@@ -52,6 +52,8 @@ test('the home page describes only the sections it shows', async () => {
   const [profile] = structuredData(await homepageHtml({}));
   assert.equal(profile['@type'], 'ProfilePage');
   assert.deepEqual(profile.mainEntity.hasCredential.map(item => item.name), ['CKA']);
+  // The provider's home page is not a link to this credential.
+  assert.ok(!('url' in profile.mainEntity.hasCredential[0]));
   assert.ok(!('knowsAbout' in profile.mainEntity));
 
   // With those sections on, skills are listed, and experience that cannot be

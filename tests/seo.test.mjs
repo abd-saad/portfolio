@@ -62,7 +62,7 @@ test('the profile lists each skill once and leaves out what is not known', () =>
   const { mainEntity } = profilePage({
     skills: ['AWS', ' AWS ', '', 'Terraform'],
     certifications: [{ name: 'CKA', provider: 'CNCF', url: null }],
-    currentRole: { title: 'Senior DevOps Engineer', company: 'Acme' },
+    employer: 'Acme',
   });
   assert.deepEqual(mainEntity.knowsAbout, ['AWS', 'Terraform']);
   assert.deepEqual(mainEntity.worksFor, { '@type': 'Organization', name: 'Acme' });

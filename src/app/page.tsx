@@ -80,7 +80,17 @@ async function profileData(homepage: VisibleSection[]) {
 
   return profilePage({
     skills: categories.flatMap((category) => category.skills.map((skill) => skill.name ?? '')),
-    certifications: certifications.map(({ name, provider, credential_url }) => ({ name, provider, url: credential_url })),
-    currentRole: current ? { title: current.title, company: current.company } : null,
+    certifications: certifications.map(({ name, provider, credential_url }) => ({ name, provider, url: credentialPage(credential_url) })),
+    employer: current?.company,
   });
+}
+
+// A link to the credential itself. A bare site address, such as the provider's
+// home page, says nothing about this credential and is left out.
+function credentialPage(url: string | null) {
+  try {
+    return url && new URL(url).pathname.length > 1 ? url : null;
+  } catch {
+    return null;
+  }
 }

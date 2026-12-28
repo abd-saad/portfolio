@@ -50,12 +50,12 @@ export function siteGraph(sameAs: string[] = []) {
 type ProfileOptions = {
   skills?: string[];
   certifications?: { name: string; provider?: string | null; url?: string | null }[];
-  /** The role held now, if any. */
-  currentRole?: { title: string; company: string } | null;
+  /** Where the author works now, if anywhere. */
+  employer?: string | null;
 };
 
 /** The home page: a profile of the author with skills, certifications and current employer. */
-export function profilePage({ skills = [], certifications = [], currentRole }: ProfileOptions = {}) {
+export function profilePage({ skills = [], certifications = [], employer }: ProfileOptions = {}) {
   return {
     '@context': CONTEXT,
     '@type': 'ProfilePage',
@@ -68,9 +68,9 @@ export function profilePage({ skills = [], certifications = [], currentRole }: P
       '@type': 'Person',
       '@id': PERSON_ID,
       name: SITE_NAME,
-      jobTitle: currentRole?.title ?? JOB_TITLE,
+      jobTitle: JOB_TITLE,
       knowsAbout: [...new Set(skills.map((skill) => skill.trim()).filter(Boolean))],
-      worksFor: currentRole ? { '@type': 'Organization', name: currentRole.company } : undefined,
+      worksFor: employer ? { '@type': 'Organization', name: employer } : undefined,
       hasCredential: certifications.map((certification) =>
         compact({
           '@type': 'EducationalOccupationalCredential',
