@@ -25,9 +25,13 @@ async function homepageHtml(content) {
     '@/services/writing': writingService(content),
     '@/services': {
       getSkillCategoriesWithSkills: async () => [{ id: 1, skills: [{ id: 1, name: 'AWS' }] }],
-      getCertifications: async () => [{ name: 'CKA', provider: 'CNCF', credential_url: 'https://www.credly.com' }],
+      getCertifications: async () => [
+        { name: 'CKA', provider: 'CNCF', credential_url: 'https://www.credly.com/', credential_id: 'abc-123' },
+        { name: 'No id', provider: 'CNCF', credential_url: 'https://www.credly.com', credential_id: null },
+      ],
       getExperiences: async () => { throw new Error('database unreachable'); },
     },
+    '@/helper/credentialLink': load('src/helper/credentialLink.ts'),
     ...seoModules(),
   });
   return renderToStaticMarkup(await Home());
@@ -51,9 +55,10 @@ test('the home page describes only the sections it shows', async () => {
   // The test rows show certifications but have no skills or experience section.
   const [profile] = structuredData(await homepageHtml({}));
   assert.equal(profile['@type'], 'ProfilePage');
-  assert.deepEqual(profile.mainEntity.hasCredential.map(item => item.name), ['CKA']);
-  // The provider's home page is not a link to this credential.
-  assert.ok(!('url' in profile.mainEntity.hasCredential[0]));
+  const [cka, noId] = profile.mainEntity.hasCredential;
+  assert.equal(cka.url, 'https://www.credly.com/badges/abc-123');
+  // Without an id there is only the issuer's address, which is not a link to this credential.
+  assert.ok(!('url' in noId));
   assert.ok(!('knowsAbout' in profile.mainEntity));
 
   // With those sections on, skills are listed, and experience that cannot be
