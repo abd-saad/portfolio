@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getWriting } from '@/services/writing';
 import { WritingList } from '@/components/writing/WritingList';
 import { BLOG_FEED_PATH, pageMetadata } from '@/lib/site';
+import { breadcrumbs } from '@/lib/structuredData';
+import { JsonLd } from '@/components/shared/JsonLd';
 
 const description = 'Architecture case studies and technical notes on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.';
 
@@ -16,6 +18,7 @@ export default async function WritingPage() {
 
   return (
     <section className="proto-section pt-10">
+      <JsonLd data={breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Writing', path: '/writing' }])} />
       <div className="section-shell">
         <div className="proto-section-head">
           <div>

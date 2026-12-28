@@ -5,7 +5,9 @@ import type { SolutionDetail } from '@/services/solutions';
 import { isHomepageSectionEnabled } from '@/services/homepage';
 import { uniqueSlugs } from '@/helper/slugify';
 import { getShareableImageUrl } from '@/helper/storageUrl';
-import { SITE_NAME, SITE_URL, pageMetadata } from '@/lib/site';
+import { SITE_URL, pageMetadata } from '@/lib/site';
+import { articleNode, breadcrumbs } from '@/lib/structuredData';
+import { JsonLd } from '@/components/shared/JsonLd';
 import { slugParams } from '@/lib/staticParams';
 import { ContentsList } from '@/components/ui/ContentsList';
 import { SolutionSectionContent } from '@/components/solutions/SolutionSectionContent';
@@ -68,24 +70,29 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
   const ids = uniqueSlugs(solution.sections.map((section) => section.title));
   const contents = solution.sections.map((section, index) => ({ id: ids[index], text: section.title }));
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline: solution.title,
-    description: solution.excerpt ?? undefined,
-    datePublished: solution.published_at ?? undefined,
-    dateModified: solution.updated_at ?? solution.published_at ?? undefined,
-    image: shareImage(slug, solution),
-    url: `${SITE_URL}/solutions/${slug}`,
-    mainEntityOfPage: `${SITE_URL}/solutions/${slug}`,
-    keywords: solution.technologies.map((technology) => technology.name),
-    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
-  };
+  const path = `/solutions/${slug}`;
+  const jsonLd = [
+    articleNode({
+      type: 'TechArticle',
+      title: solution.title,
+      description: solution.excerpt,
+      path,
+      image: shareImage(slug, solution),
+      published: solution.published_at,
+      updated: solution.updated_at,
+      keywords: solution.technologies.map((technology) => technology.name),
+      section: solution.category,
+    }),
+    breadcrumbs([
+      { name: 'Home', path: '/' },
+      { name: 'Writing', path: '/writing' },
+      { name: solution.title ?? 'Case study', path },
+    ]),
+  ];
 
   return (
     <article className="proto-section pt-10">
-      {/* "<" is written as \u003c so text in a title can never close the script tag. */}
-      <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
+      <JsonLd data={jsonLd} />
       <div className="section-shell">
         <header className="max-w-4xl border-b border-[var(--line)] pb-10">
           <p className="proto-kicker">{solution.category ?? 'Solution Case Study'}</p>

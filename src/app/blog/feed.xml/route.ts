@@ -1,6 +1,6 @@
 import { getWriting } from '@/services/writing';
 import { escapeHtml } from '@/helper/escapeHtml';
-import { BLOG_FEED_PATH, SITE_NAME, SITE_URL } from '@/lib/site';
+import { BLOG_FEED_PATH, SITE_NAME, SITE_URL, modifiedDate } from '@/lib/site';
 
 const FEED_DESCRIPTION =
   'Architecture case studies and technical notes on cloud infrastructure, Kubernetes, databases, observability, SRE, and production engineering.';
@@ -22,11 +22,19 @@ export async function GET() {
       `      <guid isPermaLink="true">${text(url)}</guid>`,
       entry.published_at ? `      <pubDate>${new Date(entry.published_at).toUTCString()}</pubDate>` : null,
       entry.excerpt ? `      <description>${text(entry.excerpt)}</description>` : null,
+      ...entry.labels.map((label) => `      <category>${text(label)}</category>`),
       '    </item>',
     ]
       .filter(Boolean)
       .join('\n');
   });
+
+  // When the feed last changed: the latest publication or edit of any entry.
+  const changes = entries.flatMap((entry) => {
+    const date = modifiedDate(entry.published_at, entry.updated_at);
+    return date ? [Date.parse(date)] : [];
+  });
+  const lastBuild = changes.length > 0 ? new Date(Math.max(...changes)).toUTCString() : null;
 
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -36,12 +44,15 @@ export async function GET() {
     `    <link>${SITE_URL}/writing</link>`,
     `    <description>${text(FEED_DESCRIPTION)}</description>`,
     '    <language>en-us</language>',
+    lastBuild ? `    <lastBuildDate>${lastBuild}</lastBuildDate>` : null,
     `    <atom:link href="${SITE_URL}${BLOG_FEED_PATH}" rel="self" type="application/rss+xml" />`,
     ...items,
     '  </channel>',
     '</rss>',
     '',
-  ].join('\n');
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
 
   return new Response(xml, {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' },

@@ -4,6 +4,8 @@ import { getBlogIndex } from '@/services';
 import { articleEntries } from '@/services/writing';
 import { WritingList } from '@/components/writing/WritingList';
 import { pageMetadata } from '@/lib/site';
+import { breadcrumbs } from '@/lib/structuredData';
+import { JsonLd } from '@/components/shared/JsonLd';
 import { slugParams } from '@/lib/staticParams';
 
 interface BlogCategoryPageProps {
@@ -39,6 +41,13 @@ export default async function BlogCategoryPage({ params }: BlogCategoryPageProps
 
   return (
     <section className="proto-section pt-10">
+      <JsonLd
+        data={breadcrumbs([
+          { name: 'Home', path: '/' },
+          { name: 'Writing', path: '/writing' },
+          { name: category.name, path: `/blog/category/${slug}` },
+        ])}
+      />
       <div className="section-shell">
         <div className="proto-section-head">
           <div>
