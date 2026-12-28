@@ -4,6 +4,7 @@ import { getCertifications } from '@/services';
 import type { VisibleSection } from '@/types';
 import { convertDate } from '@/helper';
 import { getBadgeImageSrc } from '@/helper/storageUrl';
+import { credentialLink } from '@/helper/credentialLink';
 import { sectionKicker } from '@/helper/sectionKicker';
 
 interface CertificationSectionProps {
@@ -49,8 +50,8 @@ export const CertificationSection = async ({ content, index }: CertificationSect
                       Issued {convertDate(cert.valid_from)}{cert.valid_until ? ` · Expires ${convertDate(cert.valid_until)}` : ''}
                     </div>
                   )}
-                  {cert.credential_url && cert.credential_id && (
-                    <a href={`${cert.credential_url}/badges/${cert.credential_id}`} target="_blank" rel="noopener noreferrer" className="text-[13px] font-bold text-[var(--text)] hover:text-[var(--accent)]">
+                  {credentialLink(cert) && (
+                    <a href={credentialLink(cert) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[13px] font-bold text-[var(--text)] hover:text-[var(--accent)]">
                       View credential ↗
                     </a>
                   )}
